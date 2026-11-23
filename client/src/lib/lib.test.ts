@@ -1,5 +1,6 @@
 // Run: npm test   (node --experimental-strip-types --test)
 import test from 'node:test';
+import { readFileSync, readdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { derivePrices, fromPolygon, ringArea, selfIntersects, toPolygon } from './geo.ts';
 import { formatArea, formatCoords, formatDate, formatUsd, formatUsdPerM2, parseAmount } from './format.ts';
@@ -197,4 +198,14 @@ test('price trend: total change, step change and yearly rate', () => {
   assert.deepEqual(stepChange(p, p.price_history[0]), { change: 110, pct: 10 });
   assert.equal(stepChange(p, p.price_history[2]), null);
   assert.equal(frameTrend(p, 'green'), null);
+});
+
+test('no component redeclares t (it would hide the translation function)', () => {
+  const dir = new URL('../components/', import.meta.url);
+  const files = [...readdirSync(dir).map((f) => new URL(f, dir)), new URL('../App.tsx', import.meta.url)];
+  for (const f of files) {
+    const src = readFileSync(f, 'utf8');
+    if (!src.includes('useI18n()')) continue;
+    assert.ok(!/\b(const|let|var)\s+t\s*=/.test(src), `${f.pathname} declares its own "t"`);
+  }
 });

@@ -316,6 +316,9 @@ export const KA: Record<string, string> = {
   'Click the map or drag the red point to place the project. You can correct the numbers by hand.':
     'პროექტის ადგილისთვის დააწკაპუნეთ რუკაზე ან გადაათრიეთ წითელი წერტილი. კოორდინატების შესწორება ხელითაც შეგიძლიათ.',
 
+  'Not saved: {error}': 'არ შეინახა: {error}',
+  'Not saved. Fix the fields marked in red.': 'არ შეინახა. გაასწორეთ წითლად მონიშნული ველები.',
+
   // Accounts
   'Email': 'ელფოსტა',
   'Password': 'პაროლი',

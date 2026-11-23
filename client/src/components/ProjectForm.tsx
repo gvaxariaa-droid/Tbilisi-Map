@@ -169,6 +169,11 @@ export default function ProjectForm(props: Props) {
       wide
       footer={
         <div className="flex items-center justify-end gap-2">
+          {(serverError || Object.keys(errors).length > 0) && (
+            <p role="alert" className="mr-auto min-w-0 text-[12px] leading-snug text-signal">
+              {serverError ? t('Not saved: {error}', { error: serverError }) : t('Not saved. Fix the fields marked in red.')}
+            </p>
+          )}
           <Button onClick={onCancel} disabled={busy}>
             {t('Cancel')}
           </Button>

@@ -53,10 +53,10 @@ export default function LandForm({ land, vertices, onSave, onCancel }: Props) {
   }, [effectiveArea]);
 
   function recompute(a: PriceAnchor, totalText: string, perText: string) {
-    const t = parseAmount(totalText);
-    const p = parseAmount(perText);
-    if (Number.isNaN(t) || Number.isNaN(p)) return;
-    const out = derivePrices(effectiveArea, t, p, a);
+    const totalVal = parseAmount(totalText);
+    const perVal = parseAmount(perText);
+    if (Number.isNaN(totalVal) || Number.isNaN(perVal)) return;
+    const out = derivePrices(effectiveArea, totalVal, perVal, a);
     if (a === 'total') setPerM2(amountToInput(out.perM2));
     else setTotal(amountToInput(out.total));
   }
@@ -68,11 +68,11 @@ export default function LandForm({ land, vertices, onSave, onCancel }: Props) {
     if (vertices.length < 3) errs.shape = t('The boundary needs at least 3 points.');
     else if (crossing) errs.shape = t('The boundary edges cross each other. Drag the points so the shape does not overlap itself.');
     if (manualArea && !(manualValue && manualValue > 0)) errs.area = t('Enter the corrected area in m², or use the calculated area.');
-    const t = parseAmount(total);
-    const p = parseAmount(perM2);
+    const totalVal = parseAmount(total);
+    const perVal = parseAmount(perM2);
     const k = parseAmount(k2);
-    if (Number.isNaN(t)) errs.total = t('Enter a number in US dollars.');
-    if (Number.isNaN(p)) errs.perM2 = t('Enter a number in US dollars.');
+    if (Number.isNaN(totalVal)) errs.total = t('Enter a number in US dollars.');
+    if (Number.isNaN(perVal)) errs.perM2 = t('Enter a number in US dollars.');
     if (Number.isNaN(k) || (k != null && k > 100)) errs.k2 = t('Enter a coefficient such as 2.5.');
     if (cadastral && !/^[0-9A-Za-z.\-/ ]*$/.test(cadastral)) errs.cadastral = t('Use digits, dots and dashes, e.g. 01.72.14.009.012');
     for (const [key, v] of [['ownerPhone', ownerPhone], ['agentPhone', agentPhone]] as const) {
@@ -90,8 +90,8 @@ export default function LandForm({ land, vertices, onSave, onCancel }: Props) {
           geometry: toPolygon(vertices),
           area_is_manual: manualArea,
           area_m2: manualArea ? (manualValue as number) : null,
-          total_price_usd: t as number | null,
-          price_per_m2_usd: p as number | null,
+          total_price_usd: totalVal as number | null,
+          price_per_m2_usd: perVal as number | null,
           k2_coefficient: k as number | null,
           owner_name: ownerName.trim() || null,
           owner_phone: ownerPhone.trim() || null,
@@ -118,6 +118,11 @@ export default function LandForm({ land, vertices, onSave, onCancel }: Props) {
       accent="land"
       footer={
         <div className="flex items-center justify-end gap-2">
+          {(serverError || Object.keys(errors).length > 0) && (
+            <p role="alert" className="mr-auto min-w-0 text-[12px] leading-snug text-signal">
+              {serverError ? t('Not saved: {error}', { error: serverError }) : t('Not saved. Fix the fields marked in red.')}
+            </p>
+          )}
           <Button onClick={onCancel} disabled={busy}>
             {t('Cancel')}
           </Button>
