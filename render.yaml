@@ -1,4 +1,4 @@
-# Render Blueprint. The map is a static page, so there is no database and nothing that expires.
+# Render Blueprint. No database: edits are kept encrypted in this repo, on the map-data branch, so nothing expires.
 services:
   - type: web
     name: tbilisi-property-map
@@ -6,3 +6,8 @@ services:
     plan: free          # free: sleeps after 15 min idle, the first open then takes about a minute
     region: frankfurt
     healthCheckPath: /api/health
+    envVars:
+      - key: GITHUB_TOKEN   # fine-grained token, Contents: read and write, this repository only. Lets edits be saved
+        sync: false
+      - key: MAP_PASSWORD   # the map password. Lets guests view without it
+        sync: false
