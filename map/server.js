@@ -3,7 +3,7 @@
 // Settings in Render: MAP_PASSWORD opens the data for guests (contacts are never sent to them),
 // GITHUB_TOKEN (contents: write on this repo) lets edits be saved. Without them only password viewing works.
 const http=require('http'),https=require('https'),fs=require('fs'),path=require('path'),C=require('crypto');
-const root=path.join(__dirname,'web'),TOKEN=(process.env.GITHUB_TOKEN||'').trim(),PW=(process.env.MAP_PASSWORD||'').trim(),REPO=process.env.EDITS_REPO||'gvaxariaa-droid/tbilisi-map',BRANCH='map-data';
+const root=path.join(__dirname,'web'),TOKEN=(process.env.GITHUB_TOKEN||'').trim(),PW=(process.env.MAP_PASSWORD||'').trim(),REPO=process.env.EDITS_REPO||'gvaxariaa-droid/Tbilisi-Map',BRANCH='map-data';
 const API=process.env.GITHUB_API||'https://api.github.com'; // overridden only in local tests
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json'};
 const STATUS=['int','mid','low','bad','sold','off'];
