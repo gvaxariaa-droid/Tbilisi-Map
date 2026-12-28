@@ -1,5 +1,9 @@
 # Tbilisi Property Map
 
+**The live site is now the plot map in `map/`**: Leaflet, plain JavaScript, no database. `map/web/data.json` is encrypted (AES-GCM, key derived from a password with PBKDF2) and is decrypted only in the visitor's browser. Run it with `node map/server.js` and open http://localhost:8080.
+
+The rest of this file describes the previous app (`client/`, `server/`), which is kept but no longer deployed.
+
 Interactive real-estate and land database for Tbilisi: development projects as map markers, land plots drawn as polygons, photos, search, filters, statistics, and admin/public access.
 
 | Layer | Technology |

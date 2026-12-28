@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ka"><head><meta charset="utf-8"><title>ნაკვეთების რუკა</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="leaflet.css">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#15191b;--mut:#5a6366;--line:#dfe4e4;--soft:#eff3f3;--act:#0b5d63;--good:#11734a;--thin:#8f5a00;--loss:#b3261e;--stop:#565d66;--none:#0b5d63}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans Georgian",system-ui,sans-serif;display:grid;grid-template-columns:390px minmax(0,1fr);grid-template-rows:100%;overflow:hidden}
+aside{display:flex;flex-direction:column;height:100%;min-height:0;border-right:1px solid var(--line)}
+#top{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+h1{font-size:22px;line-height:1.2;margin:0 0 10px;font-weight:800}h2{font-size:21px;line-height:1.25;margin:0;font-weight:800}h3{font-size:15px;margin:22px 0 6px;font-weight:800}
+button,input,select{font:inherit;color:inherit}
+input[type=search],input[type=password],select{width:100%;height:44px;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:#fff;-webkit-appearance:none;appearance:none}
+select{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235a6366' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;padding-right:32px}
+:focus{outline:3px solid #0b5d6366;outline-offset:1px}
+.chips{margin:8px -3px 0}.chips button{min-height:44px;padding:0 12px;margin:0 3px 6px;border:1px solid var(--line);border-radius:22px;background:#fff;cursor:pointer;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--act);border-color:var(--act);color:#fff}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-gap:10px;align-items:center}
+label.t{display:flex;align-items:center;min-height:44px;font-size:14px;cursor:pointer}label.t input{width:20px;height:20px;margin:0 8px 0 0}
+#body{flex:1;overflow-y:auto;min-height:0}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-gap:2px 12px;width:100%;text-align:left;padding:11px 16px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer}
+.it:hover{background:var(--soft)}.it b{font-weight:600}.it .m{font-weight:800;white-space:nowrap}.it small{grid-column:1/-1;font-size:13px;color:var(--mut)}
+.good{color:var(--good)}.thin{color:var(--thin)}.loss{color:var(--loss)}.stop{color:var(--stop)}
+#det{padding:8px 16px 28px}.back{min-height:44px;border:0;background:none;padding:0;color:var(--act);cursor:pointer;font-weight:600}
+.big{font-size:32px;line-height:1.15;font-weight:800;margin:12px 0 2px}.mut{color:var(--mut);font-size:14px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);grid-gap:7px 16px;margin:16px 0}dt{color:var(--mut)}dd{margin:0;font-weight:600}
+.warn{background:var(--soft);padding:10px 12px;border-radius:8px;margin:14px 0}
+.go{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:8px;border:0;background:var(--act);color:#fff;font-weight:600;text-decoration:none;margin-top:16px;width:100%;cursor:pointer}
+.lk{display:inline-flex;align-items:center;min-height:44px;color:var(--act)}.codes{overflow-wrap:anywhere;margin:0}
+.nb{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-gap:0 12px;width:100%;min-height:44px;text-align:left;padding:8px 0;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer}
+.nb span{font-weight:600;white-space:nowrap}.nb small{grid-column:1/-1;color:var(--mut);font-size:13px}.msg{padding:24px 16px;color:var(--mut)}
+#wrap{position:relative;height:100%;background:#edf0ef}#map{position:absolute;top:0;right:0;bottom:0;left:0;z-index:0;font:inherit}
+#cities{position:absolute;left:10px;top:10px;z-index:2;margin:0}#cities button{border-radius:8px;box-shadow:0 1px 4px #0003;margin:0 4px 4px 0}
+.leaflet-div-icon{border:0;background:none}
+.pin{position:absolute;transform:translate(-50%,-50%);cursor:pointer;border:2px solid #fff;background:var(--none);color:#fff;border-radius:14px;padding:2px 9px;font:800 13px/1.5 "Noto Sans Georgian",sans-serif;white-space:nowrap;box-shadow:0 1px 5px #0006}
+.pin:before{content:"";position:absolute;top:-9px;right:-9px;bottom:-9px;left:-9px}
+.pin.good{background:var(--good);color:#fff}.pin.thin{background:var(--thin);color:#fff}.pin.loss{background:var(--loss);color:#fff}.pin.stop{background:var(--stop);color:#fff;border-style:dashed}
+.pin.dot{font-size:0;padding:0;width:16px;height:16px;border-radius:50%}.pin.sel{outline:3px solid #111}
+.leaflet-tooltip.pl{background:none;border:0;box-shadow:none;padding:0;color:#1f66ad;font:600 13px/1.25 "Noto Sans Georgian",sans-serif;text-align:center;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 3px #fff}.leaflet-tooltip.pl:before{display:none}
+.leaflet-touch .leaflet-bar a,.leaflet-bar a{width:44px;height:44px;line-height:44px}
+#gate{position:fixed;top:0;right:0;bottom:0;left:0;z-index:10;background:#0b5d63;display:flex;align-items:center;justify-content:center;padding:16px}
+#gate form{background:#fff;padding:28px;border-radius:12px;width:100%;max-width:380px}#gate p{margin:0 0 14px}#err{color:var(--loss);min-height:24px;margin:8px 0 0!important}
+[hidden]{display:none!important}
+@media(max-width:760px){body{display:block;overflow:auto}#wrap{height:46vh}#wrap{position:sticky;top:0;z-index:1}aside{height:auto;border:0;display:block}#body{overflow:visible}h1{font-size:20px}body{display:flex;flex-direction:column}#wrap{order:-1;flex:none}}
+</style></head><body>
+<aside><div id="top"><h1>ნაკვეთების რუკა</h1>
+<input type="search" id="q" placeholder="ქუჩა, კოდი ან პროექტი" aria-label="ძებნა">
+<div class="chips" id="flt"><button data-f="" aria-pressed="true">ყველა</button><button data-f="good" aria-pressed="false">მომგებიანი</button><button data-f="loss" aria-pressed="false">ზარალიანი</button><button data-f="stop" aria-pressed="false">დაბრკოლებით</button></div>
+<div class="row"><select id="srt" aria-label="დალაგება"><option value="p">ჯერ დიდი მოგება</option><option value="a">ჯერ დიდი ფართი</option><option value="n">ანბანით</option></select><label class="t"><input type="checkbox" id="pj" checked>პროექტები</label></div></div>
+<div id="body"><div id="list"><p class="msg">ნაკვეთები იტვირთება…</p></div><div id="det" hidden></div></div></aside>
+<div id="wrap"><div id="map"></div><div class="chips" id="cities"><button data-c="41.745,44.78,12">თბილისი</button><button data-c="41.55,45.0,13">რუსთავი</button><button data-c="42.25,42.695,14">ქუთაისი</button></div></div>
+<div id="gate" hidden><form id="gf"><h1>ნაკვეთების რუკა</h1><p>შეიყვანეთ პაროლი.</p><input type="password" id="pw" aria-label="პაროლი" autocomplete="current-password"><label class="t"><input type="checkbox" id="rem">დაიმახსოვრე ამ კომპიუტერზე</label><p id="err" role="alert"></p><button class="go" id="ent">გახსნა</button></form></div>
+<script src="leaflet.js"></script><script src="app.js"></script></body></html>
