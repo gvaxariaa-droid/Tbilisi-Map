@@ -97,12 +97,13 @@ function people(id){var d=drafts[id];return(d&&'contacts' in d?d.contacts:contac
 function own(key,k){var d=drafts[key];return((d&&d[k])||(pub[key]&&pub[key][k])||[]).slice()}
 function plus(key,k,items){var h={},g=own(key,'gone'),q=items.map(KEY[k]);h[k]=own(key,k).concat(items);if(g.some(function(x){return q.indexOf(x)>=0}))h.gone=g.filter(function(x){return q.indexOf(x)<0});return h}
 function minus(key,k,item){var g=own(key,'gone');g.push(KEY[k](item));return{gone:g}}
+var fk='';function fu(i){return'/f/'+i+(pw&&fk&&window.navigator.standalone?'?k='+fk:'')}
 function src(u){return /^https:/.test(u)?u:'/f/'+u}
 
 /* ---------- სერვერი ---------- */
 function api(u,o){return fetch('/api/'+u,o?{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}:undefined).then(function(r){return r.json().then(function(j){if(!r.ok)throw r.status;return j})})}
 function take(j){base=j.data;pub=j.edits}
-function login(p){return api('login',{password:p}).then(function(j){pw=p;take(j);contacts=j.contacts;saving=j.saving;return flush()})}
+function login(p){return api('login',{password:p}).then(function(j){pw=p;fk=j.fk||'';take(j);contacts=j.contacts;saving=j.saving;return flush()})}
 /* რაც სერვერამდე ვერ მივიდა, ამ კომპიუტერზე ინახება და შემდეგ შესვლაზე თავიდან იგზავნება */
 function flush(){var ids=saving?Object.keys(drafts):[];return ids.reduce(function(q,i){return q.then(function(){return api('edit',{password:pw,id:i,patch:drafts[i]}).then(function(j){pub=j.edits;contacts=j.contacts;delete drafts[i];store('map-drafts',JSON.stringify(drafts))})})},Promise.resolve()).catch(function(){})}
 /* სერვერს შეიძლება ერთი წუთი დასჭირდეს გასაღვიძებლად: კავშირის შეცდომაზე თავიდან ვცდით */
@@ -241,7 +242,7 @@ function gallery(p){if(!p.photos.length)return null;var d=el('div','gal'),n=0,m=
 function view(a,n){var v=$('view'),i=el('img');function go(k){n=(n+k+a.length)%a.length;i.src=src(a[n])}function shut(){v.hidden=true;put(v,[]);document.onkeydown=null}
  i.alt='';i.onclick=function(){if(a.length>1)go(1)};put(v,[i,ib('close',T('close'),shut,'vc'),a.length>1?ib('left','‹',function(){go(-1)},'vl'):null,a.length>1?ib('right','›',function(){go(1)},'vr'):null]);v.hidden=false;go(0);
  document.onkeydown=function(e){if(e.keyCode===27)shut();if(a.length>1&&e.keyCode===37)go(-1);if(a.length>1&&e.keyCode===39)go(1)};v.onclick=function(e){if(e.target===v)shut()}}
-function pdfRow(x,t){var a=link(null,'/f/'+x.id,'fl');a.appendChild(icon('file'));a.appendChild(el('span','',x.n||t));return a}
+function pdfRow(x,t){var a=link(null,fu(x.id),'fl');a.appendChild(icon('file'));a.appendChild(el('span','',x.n||t));return a}
 function plansBox(p){if(!p.plans.length)return[];var g=el('div','plans'),U=p.plans.filter(function(x){return x.u}).map(function(x){return x.u});p.plans.forEach(function(x){var c=el('div','plan');if(x.u){var b=btn(null,function(){view(U,U.indexOf(x.u))},'gm');tip(b,T('plans'));b.appendChild(img(x.u));c.appendChild(b)}
   c.appendChild(el('b','',[x.k?rm(x.k):'',sz(x)].filter(Boolean).join(' · ')));if(num(x.p))c.appendChild(el('span','',pf0(x)));if(x.n)c.appendChild(el('small','mut',en?lat(x.n):x.n));g.appendChild(c)});return[el('h3','',T('plans')),g]}
 function sz(x){return num(x.a)?(x.a+(x.b?'-'+x.b:'')).replace(/\./g,en?'.':',')+' '+T('m2'):''}
@@ -268,7 +269,7 @@ function detail(){var p=find(),pr=sel.indexOf('p:')===0,o;if(!p)return pick(null
  if(p.note)o.push(el('p','',tx(p,'note')));if(p.approx)o.push(el('p','warn',T('approx')));
  if(pw){o.push(el('h3','',T('contacts')));var c=people(p.id);if(!c.length)o.push(el('p','mut',T('noc')));c.forEach(function(x){o.push(el('p','ct',null,el('b','',x.name||T(x.role)),el('small','',' '+T(x.role)+' '),x.phone?call(x.phone):null))})}
  var st=p.pdfs.filter(function(x){return x.g!=='proj'}),pf=p.pdfs.filter(function(x){return x.g==='proj'});
- st.forEach(function(x,i){var a=link(null,'/f/'+x.id,i?'fl':'go');a.appendChild(icon('file'));a.appendChild(el('span','',x.n||T('study')));o.push(a)});
+ st.forEach(function(x,i){var a=link(null,fu(x.id),i?'fl':'go');a.appendChild(icon('file'));a.appendChild(el('span','',x.n||T('study')));o.push(a)});
  if(safe(p.listing))o.push(link(T('listing'),p.listing,'lk'));o.push(gm);
  if(p.codes.length)o.push(el('h3','',T('code')),el('p','codes',p.codes.join(', ')));
  var n=projs.map(function(x){return[x,dist(p,x)]}).filter(function(x){return x[1]<=1000}).sort(function(a,b){return a[1]-b[1]});

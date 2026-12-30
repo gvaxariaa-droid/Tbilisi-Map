@@ -7,7 +7,7 @@
 const http=require('http'),https=require('https'),fs=require('fs'),path=require('path'),C=require('crypto');
 const root=path.join(__dirname,'web'),TOKEN=(process.env.GITHUB_TOKEN||'').trim(),PW=(process.env.MAP_PASSWORD||'').trim(),SECRET=(process.env.JWT_SECRET||'').trim(),REPO=process.env.EDITS_REPO||'gvaxariaa-droid/Tbilisi-Map',BRANCH='map-data';
 const API=process.env.GITHUB_API||'https://api.github.com'; // overridden only in local tests
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.txt':'text/plain; charset=utf-8','.xml':'application/xml'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.txt':'text/plain; charset=utf-8','.xml':'application/xml'};
 const STATUS=['int','mid','low','bad','sold','off'];
 
 /* ---- password and encryption ---- */
@@ -86,8 +86,10 @@ async function pdfOpen(id){
 }
 const sign=t=>C.createHmac('sha256','files|'+SECRET+'|'+PW).update(String(t)).digest('hex'),DAYS=30;
 const pass=()=>{const t=Date.now()+DAYS*864e5;return'tpm='+t+'.'+sign(t)+'; Path=/f/; Max-Age='+DAYS*86400+'; HttpOnly; Secure; SameSite=Lax'};
+/* the phone app opens a PDF in a window that may not have the cookie: there the link carries a one-day key */
+const dayKey=()=>{const t=Date.now()+864e5;return t+'.'+sign(t)};
 function member(q){
-  const m=/(?:^|;\s*)tpm=(\d+)\.([0-9a-f]{64})(?:;|$)/.exec(q.headers.cookie||'');
+  const m=/(?:^|;\s*)tpm=(\d+)\.([0-9a-f]{64})(?:;|$)/.exec(q.headers.cookie||'')||/[?&]k=(\d+)\.([0-9a-f]{64})$/.exec(q.url);
   return!!m&&+m[1]>Date.now()&&C.timingSafeEqual(Buffer.from(m[2]),Buffer.from(sign(m[1])));
 }
 
@@ -204,7 +206,7 @@ async function api(u,q,r){
     }
     if(q.method!=='POST'||(u!=='/api/login'&&u!=='/api/edit'))return json(r,404,{});
     const b=await body(q),pw=str(b.password,200),data=await login(pw);
-    if(u==='/api/login'){const f=await load(true);if(PW&&pw===PW)r.setHeader('set-cookie',pass());return json(r,200,{saving:!!TOKEN,data,edits:await edits(f,pw),contacts:await people(f,pw)})}
+    if(u==='/api/login'){const f=await load(true);if(PW&&pw===PW)r.setHeader('set-cookie',pass());return json(r,200,{fk:PW&&pw===PW?dayKey():'',saving:!!TOKEN,data,edits:await edits(f,pw),contacts:await people(f,pw)})}
     if(!TOKEN)throw{code:503};
     if(!/^[a-z0-9_-]{1,80}$/.test(b.id||'')||b.id==='__proto__')throw{code:400};
     return json(r,200,await save(pw,b.id,clean(b.patch||{},b.id.startsWith('proj_'))));
@@ -217,7 +219,7 @@ async function sendFile(id,q,r){
     const pdf=/pdf$/.test(id);
     if(pdf&&!member(q)&&!await pdfOpen(id))throw{code:403};
     const b=await fileGet(id,PW);
-    r.writeHead(200,{'content-type':FTYPE[id.split('.').pop()],'content-length':b.length,'content-disposition':'inline; filename="'+id+'"','cache-control':pdf?'private, no-store':'private, max-age=604800','x-content-type-options':'nosniff','x-robots-tag':'noindex'});r.end(b);
+    r.writeHead(200,{'content-type':FTYPE[id.split('.').pop()],'content-length':b.length,'content-disposition':'inline; filename="'+id+'"','cache-control':pdf?'private, no-store':'private, max-age=604800','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-robots-tag':'noindex'});r.end(b);
   }catch(e){if(typeof e.code!=='number')console.error(e.message||e);r.writeHead(typeof e.code==='number'?e.code:502,{'content-type':'text/plain'});r.end('File is not available')}
 }
 http.createServer((q,r)=>{
