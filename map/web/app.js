@@ -226,7 +226,7 @@ function view(a,n){var v=$('view'),i=el('img');function go(k){n=(n+k+a.length)%a
  i.alt='';i.onclick=function(){if(a.length>1)go(1)};put(v,[i,ib('close',T('close'),shut,'vc'),a.length>1?ib('left','‹',function(){go(-1)},'vl'):null,a.length>1?ib('right','›',function(){go(1)},'vr'):null]);v.hidden=false;go(0);
  document.onkeydown=function(e){if(e.keyCode===27)shut();if(a.length>1&&e.keyCode===37)go(-1);if(a.length>1&&e.keyCode===39)go(1)};v.onclick=function(e){if(e.target===v)shut()}}
 function pdfRow(x,t){var a=link(null,'/f/'+x.id,'fl');a.appendChild(icon('file'));a.appendChild(el('span','',x.n||t));return a}
-function plansBox(p){if(!p.plans.length)return[];var g=el('div','plans');p.plans.forEach(function(x){var c=el('div','plan');if(x.u){var b=btn(null,function(){view([x.u],0)},'gm');tip(b,T('plans'));b.appendChild(img(x.u));c.appendChild(b)}
+function plansBox(p){if(!p.plans.length)return[];var g=el('div','plans'),U=p.plans.filter(function(x){return x.u}).map(function(x){return x.u});p.plans.forEach(function(x){var c=el('div','plan');if(x.u){var b=btn(null,function(){view(U,U.indexOf(x.u))},'gm');tip(b,T('plans'));b.appendChild(img(x.u));c.appendChild(b)}
   c.appendChild(el('b','',[x.k?rm(x.k):'',sz(x)].filter(Boolean).join(' · ')));if(num(x.p))c.appendChild(el('span','',pf0(x)));if(x.n)c.appendChild(el('small','mut',en?lat(x.n):x.n));g.appendChild(c)});return[el('h3','',T('plans')),g]}
 function sz(x){return num(x.a)?(x.a+(x.b?'-'+x.b:'')).replace(/\./g,en?'.':',')+' '+T('m2'):''}
 function pf0(x){return x.f?(en?'from '+nf(x.p)+' $':nf(x.p)+' $-დან'):nf(x.p)+' $'}
@@ -238,7 +238,7 @@ function detail(){var p=find(),pr=sel.indexOf('p:')===0,o;if(!p)return pick(null
   var h=p.hist[0];o.push(el('div','big',price(p),num(p.price)?el('small','',' / '+T('m2')):null));if(num(p.price)&&h)o.push(el('div','mut',T('flat')+', '+T('added').toLowerCase()+' '+dm(h.d)));
   if(p.hist.length>1){var H=el('ul','old');p.hist.slice(1).forEach(function(x){H.appendChild(el('li','',nf(x.p)+(x.to?'-'+nf(x.to):'')+' $ · '+dm(x.d)))});o.push(H)}
   o.push(dl([[T('comp'),en?lat(p.company):p.company],[T('phone'),p.phone?call(p.phone):''],[T('site'),safe(p.site)?link(p.site.replace(/^https:\/\/(www\.)?/,'').replace(/\/$/,'').slice(0,40),p.site,'lk'):''],[T('done'),pst(p.done)],['K2',ks(p.k2)],[T('fl'),en&&p.floors==='ვილები'?'villas':p.floors],[T('st'),p.status===p.done?'':pst(p.status)],[T('code'),p.codes.join(', ')]]));
-  if(p.approx)o.push(el('p','warn',T('approx')));o=o.concat(plansBox(p));if(safe(p.url))o.push(link(T('ppage'),p.url,'go'));o.push(gm);
+  if(p.approx)o.push(el('p','warn',T('approx')));o=o.concat(plansBox(p));o.push(gm);
   if(p.pdfs.length){o.push(el('h3','',T('pfiles')));p.pdfs.forEach(function(x){o.push(pdfRow(x,T('pfile')))})}return put($('det'),o)}
  var s=cls(p);o.push(el('div','mut',tx(p,'district')));
  if(pw)o.push(statusRow(p));else o.push(el('p','',null,el('i','tag '+s,T(s))));
