@@ -68,7 +68,7 @@ var on={gain:store('map-gain')==='1',pj:store('map-pj')!=='0',pl:store('map-pl')
 try{drafts=JSON.parse(store('map-drafts')||'{}')}catch(e){}
 function cls(p){return COL[p.status]?p.status:'none'}
 function money(v){return v>=1e6?(v/1e6).toFixed(v%1e5?2:1).replace('.',en?'.':',')+T('mln'):nf(v/1e3)+T('k')}
-function gain(p){return(p.est?'≈ ':'')+(p.profit<0?'−':'+')+money(Math.abs(p.profit))}
+function gain(p){return(p.est?'≈ ':'')+(p.profit?(p.profit<0?'−':'+')+money(Math.abs(p.profit)):'0')}
 /* ქინძისთავის წარწერა: ჩართულზე მოგება ან ზარალი, გამორთულზე ნაკვეთის ფასი */
 function short(p){return on.gain?(num(p.profit)?gain(p):'?'):num(p.ask)?money(p.ask)+' $':''}
 function perm(p){return num(p.ask)&&p.area?nf(p.ask/p.area)+' $ / '+T('m2'):''}
