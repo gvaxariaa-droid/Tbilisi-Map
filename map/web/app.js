@@ -138,8 +138,8 @@ var Calm=L.TileLayer.extend({createTile:function(co,done){var c=document.createE
  i.onload=function(){var g=c.getContext('2d');g.drawImage(i,0,0,256,256);try{var d=g.getImageData(0,0,256,256);calm(d.data,store('map-night')==='1');g.putImageData(d,0,0)}catch(e){}c.complete=true;done(null,c)};
  i.onerror=function(){c.complete=true;done(new Error('tile'),c)};i.src=this.getTileUrl(co);return c}});
  map=L.map('map',{zoomControl:false,maxZoom:19,minZoom:7,renderer:L.canvas({padding:.2,tolerance:small()?8:3}),wheelDebounceTime:70,wheelPxPerZoomLevel:110}).setView([41.745,44.80],window.innerWidth<=760?11:12);map.attributionControl.setPrefix('').setPosition('bottomleft');
- lay.st=new Calm('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,updateWhenZooming:false,keepBuffer:3,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
- lay.sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,updateWhenZooming:false,keepBuffer:3,attribution:'Esri, Maxar, Earthstar Geographics'});
+ lay.st=new Calm('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,updateWhenZooming:false,keepBuffer:3,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
+ lay.sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,updateWhenZooming:false,keepBuffer:3,attribution:'Esri, Maxar, Earthstar Geographics'}).addTo(map);
  L.control.scale({imperial:false}).addTo(map);
  shapes=L.layerGroup().addTo(map);dots=L.layerGroup().addTo(map);ed=L.layerGroup().addTo(map);
  map.on('moveend',function(){labels();thin()});map.on('click',function(e){if(place){var f=place;placeStop();return f(e.latlng)}if(G&&G.add){snap();G.rings[G.cur].push([e.latlng.lng,e.latlng.lat]);geoDraw()}});
