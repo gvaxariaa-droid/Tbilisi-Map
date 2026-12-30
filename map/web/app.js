@@ -39,7 +39,7 @@ var W={
  addr:['მისამართი','Address'],comp:['კომპანია','Developer'],site:['ვებგვერდი','Website'],done:['ჩაბარება','Completion'],lng:['გრძედი','Longitude'],lat:['განედი','Latitude'],korter:['korter-ის ბმული','Link on korter'],listf:['განცხადების ბმული','Listing link'],codef:['საკადასტრო კოდები, მძიმით','Cadastral codes, comma separated'],
  photos:['ფოტოები','Photos'],addph:['+ ფოტოს დამატება','+ Add photos'],cover:['მთავარი','Main'],files:['PDF ფაილები','PDF files'],addpdf:['+ კვლევის PDF','+ Study PDF'],addprj:['+ პროექტის PDF','+ Project PDF'],pfiles:['პროექტის ფაილები','Project files'],study0:['კვლევა','Study'],pfile:['პროექტი','Project'],
  prices:['ფასები','Prices'],newp:['ახალი ფასი, $ / მ²','New price, $ / m²'],newto:['მდე, $ / მ² (თუ არის)','Up to, $ / m² (if any)'],when:['თარიღი','Date'],addprice:['ფასის დამატება','Add the price'],added:['დამატებულია','Added'],
- plans:['ბინების გეგმები','Flat plans'],addplan:['+ ბინის დამატება','+ Add a flat'],rooms:['ოთახები','Rooms'],planp:['ბინის ფასი, $','Flat price, $'],planimg:['გეგმის ფოტო','Picture of the plan'],flata:['ბინის ფართი, მ²','Flat area, m²'],
+ plans:['ბინები','Flats'],addplan:['+ ბინის დამატება','+ Add a flat'],rooms:['ოთახები','Rooms'],planp:['ბინის ფასი, $','Flat price, $'],planimg:['გეგმის ფოტო','Picture of the plan'],flata:['ბინის ფართი, მ²','Flat area, m²'],
  upl:['იტვირთება…','Uploading…'],upbad:['ეს ფაილი ვერ აიტვირთა. საჭიროა PDF ან ფოტო, 20 მბ-მდე.','This file could not be uploaded. A PDF or a photo up to 20 MB is needed.'],upoff:['ფაილის შენახვა ახლა ვერ ხერხდება. სცადეთ მოგვიანებით.','Files cannot be saved right now. Try later.'],
  addproj:['+ ახალი პროექტი','+ New project'],place:['დააჭირეთ რუკას იქ, სადაც პროექტია.','Tap the map where the project is.'],put:['რუკაზე მონიშვნა','Mark on the map'],moveit:['ადგილის შეცვლა','Move on the map'],hideproj:['პროექტის წაშლა რუკიდან','Remove the project from the map'],badurl:['ბმული უნდა იწყებოდეს https://-ით','The link must start with https://'],baddate:['თარიღი ჩაწერეთ ასე: 2026-12-30','Write the date like 2026-12-30'],
  night:['ღამის რეჟიმი','Night mode'],day:['დღის რეჟიმი','Day mode']};
@@ -164,7 +164,7 @@ function openCard(p){if(G||place)return;var d=el('div','card'),t=el('div','t'),s
  t.appendChild(el('h2','',tx(p,'name')));var a=join([tx(p,'address'),tx(p,'district')]);if(a)t.appendChild(el('p','mut',a));
  t.appendChild(el('div','cpr',price(p)+(num(p.price)?' / '+T('m2'):'')));var h=p.hist[0];if(h&&num(p.price))t.appendChild(el('p','mut sm',dm(h.d)));
  if(p.company)t.appendChild(el('p','mut',p.company));t.appendChild(btn(T('full'),function(){closeCard();panel('full');pick('p:'+p.id)},'go'));d.appendChild(t);
- card={id:p.id,pop:L.popup({className:'cardp',closeButton:true,minWidth:small?230:290,maxWidth:small?230:290,autoPanPadding:[14,14],offset:[0,-4]}).setLatLng([p.lat,p.lng]).setContent(d)};card.pop.openOn(map)}
+ card={id:p.id,pop:L.popup({className:'cardp',closeButton:true,minWidth:small?230:290,maxWidth:small?230:290,autoPanPaddingTopLeft:[14,74],autoPanPaddingBottomRight:[14,14],offset:[0,-4]}).setLatLng([p.lat,p.lng]).setContent(d)};card.pop.openOn(map)}
 function closeCard(){if(card&&map)map.closePopup(card.pop);card=null}
 function img(u,alt,c,big){var i=el('img',c);i.alt=alt||'';i.loading='lazy';i.onerror=function(){i.style.display='none'};i.src=src(u);return i}
 /* ადგილის მონიშვნა ერთი დაჭერით */
@@ -227,15 +227,17 @@ function view(a,n){var v=$('view'),i=el('img');function go(k){n=(n+k+a.length)%a
  document.onkeydown=function(e){if(e.keyCode===27)shut();if(a.length>1&&e.keyCode===37)go(-1);if(a.length>1&&e.keyCode===39)go(1)};v.onclick=function(e){if(e.target===v)shut()}}
 function pdfRow(x,t){var a=link(null,'/f/'+x.id,'fl');a.appendChild(icon('file'));a.appendChild(el('span','',x.n||t));return a}
 function plansBox(p){if(!p.plans.length)return[];var g=el('div','plans');p.plans.forEach(function(x){var c=el('div','plan');if(x.u){var b=btn(null,function(){view([x.u],0)},'gm');tip(b,T('plans'));b.appendChild(img(x.u));c.appendChild(b)}
-  c.appendChild(el('b','',[x.k?rm(x.k):'',num(x.a)?String(x.a).replace('.',en?'.':',')+' '+T('m2'):''].filter(Boolean).join(' · ')));if(num(x.p))c.appendChild(el('span','',nf(x.p)+' $'));if(x.n)c.appendChild(el('small','mut',en?lat(x.n):x.n));g.appendChild(c)});return[el('h3','',T('plans')),g]}
-function rm(k){return /^\d+$/.test(k)?k+(en?' rooms':' ოთახი'):en?lat(k):k}
+  c.appendChild(el('b','',[x.k?rm(x.k):'',sz(x)].filter(Boolean).join(' · ')));if(num(x.p))c.appendChild(el('span','',pf0(x)));if(x.n)c.appendChild(el('small','mut',en?lat(x.n):x.n));g.appendChild(c)});return[el('h3','',T('plans')),g]}
+function sz(x){return num(x.a)?(x.a+(x.b?'-'+x.b:'')).replace(/\./g,en?'.':',')+' '+T('m2'):''}
+function pf0(x){return x.f?(en?'from '+nf(x.p)+' $':nf(x.p)+' $-დან'):nf(x.p)+' $'}
+function rm(k){if(k==='სტუდიო')return en?'Studio':k;return /^\d+$/.test(k)?k+(en?' rooms':' ოთახი'):en?lat(k):k}
 function detail(){var p=find(),pr=sel.indexOf('p:')===0,o;if(!p)return pick(null);
  var gm=link(T('gmap'),'https://www.google.com/maps?q='+p.lat+','+p.lng,'lk'),m=el('p','say',msg);m.id='msg';m.setAttribute('role','status');
  o=[btn(T('back'),function(){pick(null)},'back'),edit?null:gallery(p),el('h2','',tx(p,'name'))];
  if(pr){o.push(el('p','mut',join([tx(p,'address'),tx(p,'district')])||T('nearp')),m);if(edit){projForm(p,o);return put($('det'),o)}
   var h=p.hist[0];o.push(el('div','big',price(p),num(p.price)?el('small','',' / '+T('m2')):null));if(num(p.price)&&h)o.push(el('div','mut',T('flat')+', '+T('added').toLowerCase()+' '+dm(h.d)));
   if(p.hist.length>1){var H=el('ul','old');p.hist.slice(1).forEach(function(x){H.appendChild(el('li','',nf(x.p)+(x.to?'-'+nf(x.to):'')+' $ · '+dm(x.d)))});o.push(H)}
-  o.push(dl([[T('comp'),en?lat(p.company):p.company],[T('phone'),p.phone?call(p.phone):''],[T('site'),safe(p.site)?link(p.site.replace(/^https:\/\/(www\.)?/,'').replace(/\/$/,'').slice(0,40),p.site,'lk'):''],[T('done'),pst(p.done)],['K2',ks(p.k2)],[T('fl'),en&&p.floors==='ვილები'?'villas':p.floors],[T('st'),pst(p.status)]]));
+  o.push(dl([[T('comp'),en?lat(p.company):p.company],[T('phone'),p.phone?call(p.phone):''],[T('site'),safe(p.site)?link(p.site.replace(/^https:\/\/(www\.)?/,'').replace(/\/$/,'').slice(0,40),p.site,'lk'):''],[T('done'),pst(p.done)],['K2',ks(p.k2)],[T('fl'),en&&p.floors==='ვილები'?'villas':p.floors],[T('st'),p.status===p.done?'':pst(p.status)],[T('code'),p.codes.join(', ')]]));
   if(p.approx)o.push(el('p','warn',T('approx')));o=o.concat(plansBox(p));if(safe(p.url))o.push(link(T('ppage'),p.url,'go'));o.push(gm);
   if(p.pdfs.length){o.push(el('h3','',T('pfiles')));p.pdfs.forEach(function(x){o.push(pdfRow(x,T('pfile')))})}return put($('det'),o)}
  var s=cls(p);o.push(el('div','mut',tx(p,'district')));
@@ -305,7 +307,7 @@ function projForm(p,o){var key='proj_'+p.id,fs={},m=el('p','say',''),a=field(T('
  o.push(el('div','cc',null,a,b,d,btn(T('addprice'),function(){var v=toNum(a.i.value.trim()||'x'),t=b.i.value.trim(),w=d.i.value.trim();t=t?toNum(t):null;if(!isFinite(v)||t!==null&&!isFinite(t)){pm.textContent=T('badnum')+T('newp');return}if(!/^\d{4}-\d\d-\d\d$/.test(w)){pm.textContent=T('baddate');return}
   go(this,pm,save(key,plus(key,'hist',[{p:v,to:t,d:w}])))},'go'),pm));
  photoEdit(p,key,o);
- o.push(el('h3','',T('plans')));p.plans.forEach(function(x){o.push(el('div','rw',null,el('span','',[x.k?rm(x.k):'',num(x.a)?x.a+' '+T('m2'):'',num(x.p)?nf(x.p)+' $':'',x.n].filter(Boolean).join(' · ')),sure(T('del'),function(){save(key,minus(key,'plans',x)).catch(function(){})})))});
+ o.push(el('h3','',T('plans')));p.plans.forEach(function(x){o.push(el('div','rw',null,el('span','',[x.k?rm(x.k):'',sz(x),num(x.p)?pf0(x):'',x.n].filter(Boolean).join(' · ')),sure(T('del'),function(){save(key,minus(key,'plans',x)).catch(function(){})})))});
  (function(){var k=field(T('rooms'),''),s=field(T('flata'),''),q=field(T('planp'),''),e=el('p','err'),u=null,c;
   function num0(i){var v=i.value.trim();return v?toNum(v):null}
   c=el('div','cc',null,k,s,q);c.appendChild(picker(T('planimg'),false,function(z){u=z[0].id;e.textContent='✓ '+z[0].name}));c.appendChild(btn(T('addplan'),function(){var A=num0(s.i),P=num0(q.i);if(A!==null&&!isFinite(A)||P!==null&&!isFinite(P)){e.textContent=T('badnum')+T('area');return}if(!k.i.value.trim()&&A===null&&!u)return;go(this,e,save(key,plus(key,'plans',[{k:k.i.value.trim(),n:'',a:A,p:P,u:u}])))},'go'));c.appendChild(e);o.push(c)})();
