@@ -128,13 +128,21 @@ function picker(t,pdf,cb,many){var l=el('label','bt2',null,el('span','',t)),i=el
 function alertLine(n,t){var p=n.nextSibling;if(!p||p.className!=='err'){p=el('p','err');p.setAttribute('role','alert');n.parentNode.insertBefore(p,n.nextSibling)}p.textContent=t}
 
 /* ---------- რუკა ---------- */
+function small(){return window.innerWidth<=760}
+/* ფერი ფილაში ერთხელ იხატება. CSS ფილტრი ყოველ კადრზე თავიდან ითვლებოდა და გადიდებას ამუხრუჭებდა */
+function calm(d,n){var i,r,g,b,y,s=n?.5:.45,k;for(i=0;i<d.length;i+=4){r=d[i];g=d[i+1];b=d[i+2];
+  if(n){r=255-r;g=255-g;b=255-b;y=2*(.213*r+.715*g+.072*b);r=y-r;g=y-g;b=y-b;r=(r*.9-127.5)*.88+127.5;g=(g*.9-127.5)*.88+127.5;b=(b*.9-127.5)*.88+127.5}
+  y=(.213*r+.715*g+.072*b)*(1-s);k=n?1:1.03;d[i]=(y+r*s)*k;d[i+1]=(y+g*s)*k;d[i+2]=(y+b*s)*k}}
 function initMap(){
- map=L.map('map',{zoomControl:false,maxZoom:19,minZoom:7}).setView([41.745,44.80],window.innerWidth<=760?11:12);map.attributionControl.setPrefix('').setPosition('bottomleft');
- lay.st=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:'osm',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
- lay.sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri, Maxar, Earthstar Geographics'});
+var Calm=L.TileLayer.extend({createTile:function(co,done){var c=document.createElement('canvas'),i=new Image();c.width=c.height=256;c.complete=false;c.setAttribute('role','presentation');i.crossOrigin='anonymous';
+ i.onload=function(){var g=c.getContext('2d');g.drawImage(i,0,0,256,256);try{var d=g.getImageData(0,0,256,256);calm(d.data,store('map-night')==='1');g.putImageData(d,0,0)}catch(e){}c.complete=true;done(null,c)};
+ i.onerror=function(){c.complete=true;done(new Error('tile'),c)};i.src=this.getTileUrl(co);return c}});
+ map=L.map('map',{zoomControl:false,maxZoom:19,minZoom:7,renderer:L.canvas({padding:.2,tolerance:small()?8:3}),wheelDebounceTime:70,wheelPxPerZoomLevel:110}).setView([41.745,44.80],window.innerWidth<=760?11:12);map.attributionControl.setPrefix('').setPosition('bottomleft');
+ lay.st=new Calm('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,updateWhenZooming:false,keepBuffer:3,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+ lay.sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,updateWhenZooming:false,keepBuffer:3,attribution:'Esri, Maxar, Earthstar Geographics'});
  L.control.scale({imperial:false}).addTo(map);
  shapes=L.layerGroup().addTo(map);dots=L.layerGroup().addTo(map);ed=L.layerGroup().addTo(map);
- map.on('zoomend moveend',thin);map.on('zoomend moveend',labels);map.on('click',function(e){if(place){var f=place;placeStop();return f(e.latlng)}if(G&&G.add){snap();G.rings[G.cur].push([e.latlng.lng,e.latlng.lat]);geoDraw()}});
+ map.on('moveend',function(){labels();thin()});map.on('click',function(e){if(place){var f=place;placeStop();return f(e.latlng)}if(G&&G.add){snap();G.rings[G.cur].push([e.latlng.lng,e.latlng.lat]);geoDraw()}});
  map.on('popupclose',function(e){if(card&&e.popup===card.pop)card=null})}
 function sat(v){if(!map)return;if(v){map.removeLayer(lay.st);lay.sat.addTo(map)}else{map.removeLayer(lay.sat);lay.st.addTo(map)}press($('bst'),!v);press($('bsa'),v);if(!G)draw()}
 function hit(p,q){return[p.name,p.district,p.address,p.company,tx(p,'name'),tx(p,'district'),tx(p,'address')].concat(p.codes||[]).join(' ').toLowerCase().indexOf(q)>=0}
@@ -152,7 +160,7 @@ function draw(){if(!map||!base)return;var v={};if(on.pl)shown().forEach(function
   pjm[p.id]=L.circleMarker([p.lat,p.lng],{radius:o?10:7,color:o?'#111':'#fff',weight:o?3:1.5,fillColor:'#5f7383',fillOpacity:1}).on('click',function(){openCard(p)}).addTo(dots);pjm[p.id].p=p;pjm[p.id].on0=o});
  labels();thin()}
 /* წარწერა მხოლოდ ახლო ხედზე და მხოლოდ ეკრანზე ხილულ პროექტებს აქვს */
-function labels(){var z=map.getZoom(),B=map.getBounds().pad(.1),used=[];dots.eachLayer(function(l){var p=l.p;if(!l.on0)l.setRadius(z<13?3.5:z<15?5:7);
+function labels(){var z=map.getZoom(),B=map.getBounds().pad(.1),used=[];dots.eachLayer(function(l){var p=l.p;var ra=z<13?3.5:z<15?5:7;if(!l.on0&&l.getRadius()!==ra)l.setRadius(ra);
  var q=z>=16&&B.contains(l.getLatLng())&&map.latLngToContainerPoint(l.getLatLng()),free=q&&!used.some(function(u){return Math.abs(u.x-q.x)<110&&Math.abs(u.y-q.y)<34});
  if(free){used.push(q);if(!l.getTooltip()){var t=el('div','',tx(p,'name'));if(num(p.price)){t.appendChild(el('br'));t.appendChild(document.createTextNode(nf(p.price)+' $'))}l.bindTooltip(t,{permanent:true,direction:'bottom',offset:[0,6],className:'pl'})}}else if(l.getTooltip())l.unbindTooltip()})}
 /* თუ წარწერები ერთმანეთს ფარავს, ნაკლებად მნიშვნელოვანი წერტილად იქცევა */
@@ -160,25 +168,25 @@ function thin(){var used=[];plots.slice().sort(function(a,b){return(b.id===sel)-
  var q=map.latLngToContainerPoint([p.lat,p.lng]),w=s.length*4.4+12,bad=used.some(function(u){return Math.abs(u.x-q.x)<u.w+w&&Math.abs(u.y-q.y)<29});
  m.setZIndexOffset(p.id===sel?2000:bad?0:1000);if(bad)m.e.classList.add('dot');else{m.e.classList.remove('dot');used.push({x:q.x,y:q.y,w:w})}})}
 /* სხვისი პროექტის პატარა ფანჯარა */
-function openCard(p){if(G||place)return;var d=el('div','card'),t=el('div','t'),small=window.innerWidth<=760;
+function openCard(p){if(G||place)return;var d=el('div','card'),t=el('div','t'),sm=small();if(sm)panel('rail');
  if(p.photos.length)d.appendChild(img(p.photos[0],tx(p,'name'),'cph'));
  t.appendChild(el('h2','',tx(p,'name')));var a=join([tx(p,'address'),tx(p,'district')]);if(a)t.appendChild(el('p','mut',a));
  t.appendChild(el('div','cpr',price(p)+(num(p.price)?' / '+T('m2'):'')));var h=p.hist[0];if(h&&num(p.price))t.appendChild(el('p','mut sm',dm(h.d)));
  if(p.company)t.appendChild(el('p','mut',p.company));t.appendChild(btn(T('full'),function(){closeCard();panel('full');pick('p:'+p.id)},'go'));d.appendChild(t);
- card={id:p.id,pop:L.popup({className:'cardp',closeButton:true,minWidth:small?230:290,maxWidth:small?230:290,autoPanPaddingTopLeft:[14,74],autoPanPaddingBottomRight:[14,14],offset:[0,-4]}).setLatLng([p.lat,p.lng]).setContent(d)};card.pop.openOn(map)}
+ card={id:p.id,pop:L.popup({className:'cardp',closeButton:true,minWidth:sm?230:290,maxWidth:sm?230:290,autoPanPaddingTopLeft:[14,74],autoPanPaddingBottomRight:[14,14],offset:[0,-4]}).setLatLng([p.lat,p.lng]).setContent(d)};card.pop.openOn(map)}
 function closeCard(){if(card&&map)map.closePopup(card.pop);card=null}
 function img(u,alt,c,big){var i=el('img',c);i.alt=alt||'';i.loading='lazy';i.onerror=function(){i.style.display='none'};i.src=src(u);return i}
 /* ადგილის მონიშვნა ერთი დაჭერით */
-function placeStart(f){place=f;closeCard();$('geo').hidden=false;document.body.classList.add('geo');put($('geo'),[el('p','',T('place')),btn(T('cancel'),function(){placeStop()})]);map.invalidateSize();draw();if(window.innerWidth<=760)window.scrollTo(0,0)}
-function placeStop(){place=null;document.body.classList.remove('geo');geoBar();$('geo').hidden=true;map.invalidateSize();draw()}
+function placeStart(f){place=f;closeCard();$('geo').hidden=false;document.body.classList.add('geo');put($('geo'),[el('p','',T('place')),btn(T('cancel'),function(){placeStop()})]);map.invalidateSize();draw();if(small())panel('none')}
+function placeStop(){place=null;document.body.classList.remove('geo');geoBar();$('geo').hidden=true;map.invalidateSize();draw();if(small())panel('full')}
 
 /* ---------- საზღვრების შესწორება ---------- */
 function areaOf(R){var s=0;R.forEach(function(r){var a=0,i,j,k;if(r.length<3)return;k=111320*Math.cos(r[0][1]*Math.PI/180);for(i=0;i<r.length;i++){j=(i+1)%r.length;a+=(r[i][0]-r[0][0])*k*(r[j][1]-r[0][1])*111160-(r[j][0]-r[0][0])*k*(r[i][1]-r[0][1])*111160}s+=Math.abs(a/2)});return s}
 function snap(){G.hist.push(JSON.stringify([G.rings,G.add,G.cur]))}
 function geoStart(p){G={id:p.id,hist:[],rings:p.rings.map(function(r){return r.slice(0,-1).map(function(c){return c.slice()})}),add:false,cur:0};
  if(!G.rings.length){G.rings=[[]];G.add=true}$('geo').hidden=false;document.body.classList.add('geo');
- map.invalidateSize();if(p.box)map.fitBounds(p.box,{maxZoom:19,padding:[50,50]});else map.setView([p.lat,p.lng],17);draw();geoDraw();if(window.innerWidth<=760)window.scrollTo(0,0)}
-function geoStop(){G=null;ed.clearLayers();$('geo').hidden=true;document.body.classList.remove('geo');map.invalidateSize();draw()}
+ map.invalidateSize();if(p.box)map.fitBounds(p.box,{maxZoom:19,padding:[50,50]});else map.setView([p.lat,p.lng],17);draw();geoDraw();if(small())panel('none')}
+function geoStop(){G=null;ed.clearLayers();$('geo').hidden=true;document.body.classList.remove('geo');map.invalidateSize();draw();if(small())panel('full')}
 function geoDraw(){ed.clearLayers();var small=0;G.rings.forEach(function(r){small+=r.length});small=small>150;
  G.rings.forEach(function(r,n){function ll(c){return[c[1],c[0]]}
   var open=G.add&&n===G.cur,poly=(r.length>2?L.polygon(r.map(ll),{color:dk(),weight:3,fillColor:'#ffb300',fillOpacity:.35,interactive:false}):L.polyline(r.map(ll),{color:dk(),weight:3,interactive:false})).addTo(ed);
@@ -322,15 +330,14 @@ function addProj(){var n=field(T('name'),''),m=el('p','say','');
   placeStart(function(q){m.textContent=T('saving');save('proj_'+id,{added:true,name:v,lng:r6(q.lng),lat:r6(q.lat)}).then(function(){pick('p:'+id)},function(){m.textContent=T('fail')})})},'go'),btn(T('cancel'),list,'lk'),m)]);n.i.focus()}
 function addPlot(){var n=field(T('name'),''),m=el('p','say','');
  put($('list'),[el('div','new',null,n,btn(T('draw'),function(){var v=n.i.value.trim();if(!v){m.textContent=T('needname');return}var id='u'+Date.now().toString(36),d={added:true,name:v,status:'mid'};
-  G={id:id,hist:[],rings:[[]],add:true,cur:0,fresh:d};$('geo').hidden=false;document.body.classList.add('geo');map.invalidateSize();draw();geoDraw();
+  G={id:id,hist:[],rings:[[]],add:true,cur:0,fresh:d};$('geo').hidden=false;document.body.classList.add('geo');map.invalidateSize();draw();geoDraw();if(small())panel('none');
   $('gs').onclick=function(){var r=G.rings.filter(function(r){return r.length>2}).map(function(r){r=r.map(function(c){return[r6(c[0]),r6(c[1])]});r.push(r[0].slice());return r});d.geo=r;d.area=Math.round(areaOf(r));$('gs').disabled=true;$('gh').textContent=T('saving');
    save(id,d).then(function(){geoStop();geoBar();pick(id,true)},function(){$('gs').disabled=false;$('gh').textContent=T('fail')})};
   $('gc').onclick=function(){geoStop();geoBar();list()}},'go'),btn(T('cancel'),list,'lk'),m)]);n.i.focus()}
 
 function refresh(){list();if(sel)detail();draw()}
-function srch(v){if(window.innerWidth>760)v=false;var c=document.body.classList;if(v===c.contains('srch'))return;c[v?'add':'remove']('srch');[0,280].forEach(function(t){setTimeout(function(){if(map)map.invalidateSize({pan:false})},t)});if(v)window.scrollTo(0,$('rail').offsetHeight)}
-function pick(id,fly){if(G||place)return;srch(false);document.body.classList[id?'add':'remove']('op');if(id!==sel)msg='';if(id)panel('full');closeCard();sel=id;$('list').hidden=!!id;$('det').hidden=!id;$('flt').hidden=$('srt').hidden=!!id;if(id)detail();else list();
- $('body').scrollTop=0;if(window.innerWidth<=760)window.scrollTo(0,id?$('top').offsetHeight+$('rail').offsetHeight:0);
+function pick(id,fly){if(G||place)return;document.body.classList[id?'add':'remove']('op');if(id!==sel)msg='';if(id)panel('full');closeCard();sel=id;$('list').hidden=!!id;$('det').hidden=!id;$('flt').hidden=$('srt').hidden=!!id;if(id)detail();else list();
+ $('body').scrollTop=0;
  try{history.replaceState(null,'',id&&id.indexOf('p:')?'#'+id:location.pathname)}catch(e){}
  draw();if(fly&&id&&map){var p=find();if(p&&p.box)map.fitBounds(p.box,{maxZoom:17,padding:[60,60]});else if(p)map.setView([p.lat,p.lng],17)}}
 
@@ -342,7 +349,7 @@ function arrow(){var a=$('arr'),o=pan==='none';put(a,[icon(o?'right':'left',18)]
 
 /* ---------- ენა, ღამე, შესვლა ---------- */
 function dk(){return store('map-night')==='1'||map&&map.hasLayer(lay.sat)?'#fff':'#111'}
-function theme(){var n=store('map-night')==='1';document.documentElement.setAttribute('data-theme',n?'dark':'light');put($('night'),[icon(n?'sun':'moon',22)]);tip($('night'),T(n?'day':'night'))}
+function theme(){var n=store('map-night')==='1';document.documentElement.setAttribute('data-theme',n?'dark':'light');put($('night'),[icon(n?'sun':'moon',22)]);tip($('night'),T(n?'day':'night'));if(map&&lay.st&&lay.now!==n&&map.hasLayer(lay.st))lay.st.redraw();lay.now=n}
 function toggles(){[['r_gain','gain','chart'],['r_pj','pj','build'],['r_pl','pl','plot']].forEach(function(x){var b=$(x[0]);put(b,[icon(x[2],24)]);tip(b,T(x[0]));press(b,on[x[1]]);b.onclick=function(){on[x[1]]=!on[x[1]];store('map-'+x[1],on[x[1]]?'1':'0');press(b,on[x[1]]);if(x[1]==='pj')closeCard();if(!base||G)return;if(!sel&&x[1]==='gain')list();draw()}});
  put($('r_list'),[icon('list',24)]);tip($('r_list'),T('r_list'));arrow()}
 function words(){document.documentElement.lang=en?'en':'ka';document.title='Tbilisi Property Map · TPM';[].forEach.call(document.querySelectorAll('[data-t]'),function(e){e.textContent=T(e.getAttribute('data-t'))});
@@ -365,7 +372,7 @@ $('zi').onclick=function(){if(map)map.zoomIn()};$('zo').onclick=function(){if(ma
 $('gst').onclick=guest;
 $('gf').onsubmit=function(e){e.preventDefault();var v=$('pw').value.trim();if(!v)return;$('ent').disabled=true;$('err').textContent='';
  login(v).then(function(){store('map-pw',$('rem').checked?v:null);$('pw').value='';enter()}).catch(function(c){$('err').textContent=T(c===401?'badpw':c===429?'many':'net')}).then(function(){$('ent').disabled=false})};
-$('q').oninput=function(){if(G||place)return;if(this.value&&pan!=='full')panel('full');if(sel)pick(null);srch(!!this.value);list();draw()};$('srt').onchange=list;
+$('q').oninput=function(){if(G||place)return;if(this.value&&pan!=='full')panel('full');if(sel)pick(null);list();draw()};$('srt').onchange=list;
 $('flt').onclick=function(e){var b=e.target;while(b&&b!==this&&b.tagName!=='BUTTON')b=b.parentNode;if(!b||b===this||G||place)return;flt=b.getAttribute('data-f');if(sel)pick(null);list();draw()};
 $('cities').onclick=function(e){var c=e.target.getAttribute('data-c');if(c&&map){c=c.split(',').map(Number);map.setView([c[0],c[1]],c[2])}};
 
