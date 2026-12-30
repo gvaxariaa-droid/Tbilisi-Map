@@ -50,7 +50,7 @@ var en=store('map-lang')==='en';
 function T(k){return W[k][en?1:0]}
 function lat(s){return String(s||'').replace(/[ა-ჰ]+/g,function(w){var o=w.split('').map(function(c){return TR[c]||c}).join('');return o.charAt(0).toUpperCase()+o.slice(1)})}
 function tx(p,f){return en?(p.en&&p.en[f])||(f==='district'?DE[p[f]]:0)||(f==='name'||f==='district'?lat(p[f]):p[f]||''):p[f]||''}
-function ks(k){return en?String(k||'').replace(' და ',' and ').replace('განხილულია','considered').replace('დაშვება','assumed').replace('დასაზუსტებელი','unconfirmed').replace('გაზრდილი','raised'):k}
+function ks(k){return en?String(k||'').replace(' და ',' and ').replace('განხილულია','considered').replace('დაშვება','assumed').replace('ზონით','by zone').replace('დასაზუსტებელი','unconfirmed').replace('გაზრდილი','raised'):k}
 function pst(s){if(!en||!s)return s||'';
  [['ჩაბარდა 2026 წლის თებერვალში','completed February 2026'],[/(\d{4}) წლის ბოლო/,'end of $1'],['კვარტალი','quarter'],['ჩაბარდა','completed'],['დასრულდა','completed'],['აშენებულია','built'],['შენდება','under construction'],['მთავრდება','nearly finished'],['ჯერ არ იყიდება','not on sale yet'],['გაყიდულია','sold out'],['გადაყიდვა','resale'],['K2 მოთხოვნილია','K2 requested'],['პროექტი','planned']].forEach(function(r){s=s.replace(r[0],r[1])});return lat(s)}
 
