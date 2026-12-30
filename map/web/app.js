@@ -26,7 +26,7 @@ var W={
  code:['საკადასტრო კოდი','Cadastral code'],p1:['პროექტები 1 კმ-ში','Projects within 1 km'],nop:['1 კმ-ში პროექტი რუკაზე არ არის.','No projects on the map within 1 km.'],
  c_free:['თავისუფალია','Vacant'],c_house:['საცხოვრებელი სახლი','A house'],c_houses:['კერძო სახლები','Private houses'],c_project:['მზა პროექტი','Ready project'],c_slope:['უსწორმასწორო რელიეფი','Uneven ground'],c_block:['კორპუსი მაცხოვრებლებით','A block with residents'],c_empty:['ცარიელი შენობა','An empty building'],
  streets:['ქუჩები','Streets'],sat:['თანამგზავრი','Satellite'],zin:['მიახლოება','Zoom in'],zout:['დაშორება','Zoom out'],
- pw:['პაროლი','Password'],enter:['შესვლა','Sign in'],guest:['სტუმრად შესვლა','Continue as guest'],gtext:['პაროლით შესწორებაც შეგიძლიათ, სტუმრად მხოლოდ ნახვა.','With the password you can edit. Guests can only view.'],rem:['დაიმახსოვრე ამ კომპიუტერზე','Remember on this computer'],
+ pw:['პაროლი','Password'],enter:['შესვლა','Sign in'],guest:['სტუმრად შესვლა','Continue as guest'],gtext:['პაროლით შესწორებაც შეგიძლიათ, სტუმრად მხოლოდ ნახვა, ნაკვეთების ფასებისა და მოგების გარეშე.','With the password you can edit. Guests can only view, without plot prices and profit.'],rem:['დაიმახსოვრე ამ კომპიუტერზე','Remember on this computer'],
  badpw:['პაროლი არასწორია.','Wrong password.'],many:['ბევრი მცდელობა იყო. სცადეთ 10 წუთში.','Too many attempts. Try again in 10 minutes.'],net:['კავშირი ვერ დამყარდა. სცადეთ თავიდან.','No connection. Try again.'],noguest:['სტუმრად შესვლა ჯერ ჩართული არ არის.','Guest access is not switched on yet.'],isguest:['სტუმარი','Guest'],isadm:['რედაქტორი','Editor'],login:['პაროლით შესვლა','Sign in'],logout:['გასვლა','Sign out'],
  edit:['რედაქტირება','Edit'],editoff:['დასრულება','Done'],save:['შენახვა','Save'],saving:['ინახება…','Saving…'],saved:['შენახულია.','Saved.'],cancel:['გაუქმება','Cancel'],undo:['უკან','Undo'],
  contacts:['კონტაქტები','Contacts'],cpriv:['სტუმარი ამას ვერ ხედავს.','Guests cannot see this.'],owner:['მეპატრონე','Owner'],agent:['აგენტი','Agent'],name:['სახელი','Name'],phone:['ტელეფონი','Phone'],addc:['+ კონტაქტის დამატება','+ Add a contact'],del:['წაშლა','Remove'],noc:['კონტაქტი დამატებული არ არის.','No contact added.'],
@@ -100,7 +100,7 @@ function minus(key,k,item){var g=own(key,'gone');g.push(KEY[k](item));return{gon
 function src(u){return /^https:/.test(u)?u:'/f/'+u}
 
 /* ---------- სერვერი ---------- */
-function api(u,o){return fetch('/api/'+u,o?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}:undefined).then(function(r){return r.json().then(function(j){if(!r.ok)throw r.status;return j})})}
+function api(u,o){return fetch('/api/'+u,o?{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}:undefined).then(function(r){return r.json().then(function(j){if(!r.ok)throw r.status;return j})})}
 function take(j){base=j.data;pub=j.edits}
 function login(p){return api('login',{password:p}).then(function(j){pw=p;take(j);contacts=j.contacts;saving=j.saving;return flush()})}
 /* რაც სერვერამდე ვერ მივიდა, ამ კომპიუტერზე ინახება და შემდეგ შესვლაზე თავიდან იგზავნება */
@@ -355,7 +355,11 @@ function toggles(){[['r_gain','gain','chart'],['r_pj','pj','build'],['r_pl','pl'
 function words(){document.documentElement.lang=en?'en':'ka';document.title='Tbilisi Property Map · TPM';[].forEach.call(document.querySelectorAll('[data-t]'),function(e){e.textContent=T(e.getAttribute('data-t'))});
  $('q').placeholder=T('q');$('q').setAttribute('aria-label',T('q'));$('srt').setAttribute('aria-label',T('sort'));$('pw').setAttribute('aria-label',T('pw'));$('pw').placeholder=T('pw');
  put($('lang'),[icon('globe',22)]);tip($('lang'),T('lang'));$('glang').textContent=T('lang');put($('zo'),[icon('minus')]);put($('zi'),[icon('plus')]);tip($('zo'),T('zout'));tip($('zi'),T('zin'));toggles();theme();who();geoBar();$('geo').hidden=!G}
-function who(){$('who').textContent=T(pw?'isadm':'isguest');put($('io'),[icon(pw?'out':'user',22)]);tip($('io'),T(pw?'logout':'login'));$('ed').hidden=$('ed').parentNode.hidden=!pw;put($('ed'),[icon(edit?'ok':'pen',18),el('span','',T(edit?'editoff':'edit'))]);press($('ed'),edit)}
+/* სტუმარი ნაკვეთის ფასს და მოგება-ზარალს ვერ ხედავს: სერვერი არ უგზავნის, ღილაკებიც იმალება */
+function rights(){var s=$('srt'),v=s.value,g=!pw;on.gain=!g&&store('map-gain')==='1';$('r_gain').style.display=g?'none':'';press($('r_gain'),on.gain);
+ ['gain','loss'].forEach(function(f){document.querySelector('[data-f='+f+']').style.display=g?'none':'';if(g&&flt===f)flt=''});
+ put(s,(g?['a','n']:['p','c','a','n']).map(function(k){var o=el('option','',T('sort'+k.toUpperCase()));o.value=k;return o}));s.value=g&&v!=='n'?'a':v||'p';if(s.selectedIndex<0)s.selectedIndex=0}
+function who(){rights();$('who').textContent=T(pw?'isadm':'isguest');put($('io'),[icon(pw?'out':'user',22)]);tip($('io'),T(pw?'logout':'login'));$('ed').hidden=$('ed').parentNode.hidden=!pw;put($('ed'),[icon(edit?'ok':'pen',18),el('span','',T(edit?'editoff':'edit'))]);press($('ed'),edit)}
 function gate(o){$('gate').hidden=!o;if(o)$('err').textContent=''}
 function enter(){gate(false);who();build();
  if(!map&&!lay.no)try{initMap()}catch(e){map=null;lay.no=1;$('map').appendChild(el('p','msg',T('nomap')))}
@@ -363,7 +367,7 @@ function enter(){gate(false);who();build();
 function guest(){$('gst').disabled=true;$('err').textContent='';return api('data').then(function(j){take(j);store('map-guest','1');enter()}).catch(function(c){gate(true);$('err').textContent=T(c===503?'noguest':'net')}).then(function(){$('gst').disabled=false})}
 $('lang').onclick=$('glang').onclick=function(){if(G||place)return;en=!en;store('map-lang',en?'en':'ka');msg='';closeCard();words();if(base)refresh()};
 $('night').onclick=function(){store('map-night',store('map-night')==='1'?'0':'1');theme();if(!G&&!place)draw()};
-$('io').onclick=function(){if(G||place)return;if(!pw)return gate(true);pw=null;edit=false;contacts={};store('map-pw',null);if(sel)pick(null);guest()};
+$('io').onclick=function(){if(G||place)return;if(!pw)return gate(true);pw=null;edit=false;contacts={};store('map-pw',null);api('logout',{}).catch(function(){});if(sel)pick(null);guest()};
 $('ed').onclick=function(){if(G||place)return;edit=!edit;msg='';who();if(edit)panel('full');refresh()};
 $('arr').onclick=function(){panel(pan==='none'?'full':'none')};
 $('r_list').onclick=function(){panel(pan==='full'?'rail':'full')};

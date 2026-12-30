@@ -63,6 +63,34 @@ async function filePut(pw,b){
 }
 function raw(q,max){return new Promise((ok,no)=>{const a=[];let n=0;q.on('data',c=>{n+=c.length;if(n>max){no({code:413});q.destroy()}else a.push(c)});q.on('end',()=>ok(Buffer.concat(a)));q.on('error',no)})}
 
+/* ---- guests: no asking price, profit or loss, terms, flat price, notes, listing link or study of a plot. Only the fields listed here leave the server. ---- */
+const OPEN=['id','name','district','codes','area','k2','withp','cond','geo','lng','lat','approx','status','updated','t','hidden','added','photos','cover'],SHUT=['ask','askx','terms','profit','note','risk','contacts'];
+const MONEY=/[$₾€]|\d{4,}|\d[\d .,]*\s*(ათას|მილიონ|მლნ|ლარ|დოლ|k\b|m\b|mln|million|thousand|usd|gel)|ფას|მოგებ|ზარალ|price|profit|loss/i;
+function openPlot(p){
+  const o={};for(const k of OPEN)if(k in p)o[k]=p[k];
+  if('risk' in p){o.risk=p.risk&&MONEY.test(p.risk+' '+(p.en&&p.en.risk||''))?'':p.risk;if('blocked' in p)o.blocked=p.blocked}
+  if(p.en){o.en={};for(const k of ['name','district'])if(p.en[k])o.en[k]=p.en[k];if(o.risk&&p.en.risk)o.en.risk=p.en.risk}
+  if(p.pdfs)o.pdfs=p.pdfs.filter(x=>x.g==='proj');
+  if(p.gone)o.gone=p.gone.filter(x=>/^[fi]:/.test(x));
+  return o;
+}
+function openProj(p){const o=Object.assign({},p);for(const k of SHUT)delete o[k];if(p.en){o.en=Object.assign({},p.en);for(const k of SHUT)delete o.en[k]}return o}
+function forGuest(d,e){
+  const x={};for(const id in e)x[id]=id.startsWith('proj_')?openProj(e[id]):openPlot(e[id]);
+  return{data:{plots:d.plots.map(openPlot),projects:d.projects.map(openProj)},edits:x};
+}
+/* a guest opens only the PDFs that a guest sees; a signed-in browser carries a signed cookie */
+async function pdfOpen(id){
+  const g=forGuest(await plots(PW),await edits(await load(),PW)),has=p=>(p.pdfs||[]).some(x=>x.id===id&&x.g!=='study')&&!(p.gone||[]).includes('f:'+id);
+  return g.data.plots.concat(g.data.projects,Object.values(g.edits)).some(has);
+}
+const sign=t=>C.createHmac('sha256','files|'+SECRET+'|'+PW).update(String(t)).digest('hex'),DAYS=30;
+const pass=()=>{const t=Date.now()+DAYS*864e5;return'tpm='+t+'.'+sign(t)+'; Path=/f/; Max-Age='+DAYS*86400+'; HttpOnly; Secure; SameSite=Lax'};
+function member(q){
+  const m=/(?:^|;\s*)tpm=(\d+)\.([0-9a-f]{64})(?:;|$)/.exec(q.headers.cookie||'');
+  return!!m&&+m[1]>Date.now()&&C.timingSafeEqual(Buffer.from(m[2]),Buffer.from(sign(m[1])));
+}
+
 let fails=[];const good=new Set(),tag=pw=>C.createHash('sha256').update(pw).digest('hex');
 async function login(pw){
   if(good.has(tag(pw)))return plots(pw);
@@ -165,8 +193,9 @@ async function api(u,q,r){
     if(u==='/api/health')return json(r,200,{ok:true,saving:!!TOKEN,guests:!!PW});
     if(u==='/api/data'&&q.method==='GET'){
       if(!PW)throw{code:503};
-      return json(r,200,{data:await plots(PW),edits:await edits(await load(),PW)});
+      return json(r,200,forGuest(await plots(PW),await edits(await load(),PW)));
     }
+    if(u==='/api/logout'&&q.method==='POST'){r.setHeader('set-cookie','tpm=; Path=/f/; Max-Age=0; HttpOnly; Secure; SameSite=Lax');return json(r,200,{})}
     if(u==='/api/upload'&&q.method==='POST'){
       let pw='';try{pw=str(decodeURIComponent(q.headers['x-key']||''),200)}catch(e){}
       await login(pw);if(!TOKEN)throw{code:503};
@@ -174,24 +203,26 @@ async function api(u,q,r){
     }
     if(q.method!=='POST'||(u!=='/api/login'&&u!=='/api/edit'))return json(r,404,{});
     const b=await body(q),pw=str(b.password,200),data=await login(pw);
-    if(u==='/api/login'){const f=await load(true);return json(r,200,{saving:!!TOKEN,data,edits:await edits(f,pw),contacts:await people(f,pw)})}
+    if(u==='/api/login'){const f=await load(true);if(PW&&pw===PW)r.setHeader('set-cookie',pass());return json(r,200,{saving:!!TOKEN,data,edits:await edits(f,pw),contacts:await people(f,pw)})}
     if(!TOKEN)throw{code:503};
     if(!/^[a-z0-9_-]{1,80}$/.test(b.id||'')||b.id==='__proto__')throw{code:400};
     return json(r,200,await save(pw,b.id,clean(b.patch||{},b.id.startsWith('proj_'))));
   }catch(e){if(!e.code||typeof e.code!=='number')console.error(e.message||e);json(r,typeof e.code==='number'?e.code:502,{})}
 }
-async function sendFile(id,r){
+async function sendFile(id,q,r){
   try{
     if(!FID.test(id))throw{code:404};
     if(!PW)throw{code:503};
+    const pdf=/pdf$/.test(id);
+    if(pdf&&!member(q)&&!await pdfOpen(id))throw{code:403};
     const b=await fileGet(id,PW);
-    r.writeHead(200,{'content-type':FTYPE[id.split('.').pop()],'content-length':b.length,'content-disposition':'inline; filename="'+id+'"','cache-control':'private, max-age=604800','x-content-type-options':'nosniff','x-robots-tag':'noindex'});r.end(b);
+    r.writeHead(200,{'content-type':FTYPE[id.split('.').pop()],'content-length':b.length,'content-disposition':'inline; filename="'+id+'"','cache-control':pdf?'private, no-store':'private, max-age=604800','x-content-type-options':'nosniff','x-robots-tag':'noindex'});r.end(b);
   }catch(e){if(typeof e.code!=='number')console.error(e.message||e);r.writeHead(typeof e.code==='number'?e.code:502,{'content-type':'text/plain'});r.end('File is not available')}
 }
 http.createServer((q,r)=>{
   const u=q.url.split('?')[0];
   if(u.startsWith('/api/'))return api(u,q,r);
-  if(u.startsWith('/f/'))return sendFile(u.slice(3),r);
+  if(u.startsWith('/f/'))return sendFile(u.slice(3),q,r);
   const name=u==='/'?'index.html':path.basename(u),t=types[path.extname(name)];
   if(!t){r.writeHead(404);return r.end()}
   fs.readFile(path.join(root,name),(e,b)=>{if(e){r.writeHead(404);return r.end()}
