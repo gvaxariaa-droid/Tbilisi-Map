@@ -17,6 +17,7 @@ var W={
  title:['Tbilisi Property Map','Tbilisi Property Map'],q:['ქუჩა, კოდი ან პროექტი','Street, code or project'],all:['ყველა','All'],
  int:['საინტერესოა','Interesting'],mid:['საშუალოა','Average'],low:['საშუალოზე დაბალი','Below average'],bad:['არ ვარგა','Not suitable'],sold:['გაყიდულია','Sold'],off:['აღარ იყიდება','No longer for sale'],none:['შეუფასებელი','Not rated'],
  gain:['მომგებიანი','Profitable'],losing:['ზარალიანი','Loss-making'],sortP:['ჯერ დიდი მოგება','Highest profit first'],sortC:['ჯერ იაფი','Lowest price first'],sortA:['ჯერ დიდი ფართი','Largest first'],sortN:['ანბანით','By name'],sort:['დალაგება','Sort'],
+ avgl:['1 კმ-ში საშუალოდ ','Average within 1 km '],avgc:['ბინების საშუალო საწყისი ფასი 1 კმ-ში','Average starting flat price within 1 km'],prs:['პროექტის მიხედვით','projects'],pr1:['პროექტის მიხედვით','project'],
  near:['სხვისი პროექტები','Other developers’ projects'],nothing:['ამ პირობით არაფერი მოიძებნა.','Nothing matches.'],back:['← სია','← List'],
  tb:['თბილისი','Tbilisi'],rs:['რუსთავი','Rustavi'],kt:['ქუთაისი','Kutaisi'],mln:[' მლნ','M'],k:[' ათ.','K'],m2:['მ²','m²'],m:['მ','m'],floors:['სართული','floors'],
  noprice:['ფასი უცნობია','Price unknown'],gmap:['Google Maps-ზე ნახვა','Open in Google Maps'],nearp:['სხვისი პროექტი','Another developer’s project'],flat:['ბინის ფასი 1 მ²-ზე','Flat price per m²'],flatp:['ბინის ფასი','Flat price'],fl:['სართულები','Floors'],st:['სტატუსი','Status'],
@@ -204,11 +205,12 @@ function geoBar(){put($('geo'),[el('p','',''),el('div','')]);var h=$('geo').firs
 /* ---------- სია და ბარათი ---------- */
 function list(){var v=shown(),q=$('q').value.trim().toLowerCase(),o=[],m=[];
  if(edit){o.push(btn(T('addplot'),addPlot,'go add'));o.push(btn(T('addproj'),addProj,'go add two'))}
- v.forEach(function(p){var s=cls(p),b=btn(null,function(){pick(p.id,true)},'it '+s),x=on.gain;b.appendChild(el('b','',tx(p,'name')));b.appendChild(el('span','m'+(x&&p.profit<0?' neg':x&&p.profit>0?' pos':''),x?(num(p.profit)?gain(p)+' $':''):num(p.ask)?money(p.ask)+' $':''));
+ v.forEach(function(p){var s=cls(p),b=btn(null,function(){pick(p.id,true)},'it '+s),x=on.gain,r=around(p);if(r)b.appendChild(el('small','av',T('avgl'),el('em','',nf(r.avg)+' $ / '+T('m2'))));b.appendChild(el('b','',tx(p,'name')));b.appendChild(el('span','m'+(x&&p.profit<0?' neg':x&&p.profit>0?' pos':''),x?(num(p.profit)?gain(p)+' $':''):num(p.ask)?money(p.ask)+' $':''));
   b.appendChild(el('small','',null,el('i',s,T(s)),document.createTextNode(' · '+join([tx(p,'district'),p.area?nf(p.area)+' '+T('m2'):'',p.k2?'K2 '+ks(p.k2):'',p.withp?T('withp'):'']))));b.appendChild(el('small','r',x?'':perm(p)));o.push(b)});
  if(q){m=projs.filter(function(p){return hit(p,q)}).slice(0,20);if(m.length){o.push(el('p','msg',T('near')));m.forEach(function(p){o.push(row(p))})}}
  if(!v.length&&!m.length)o.push(el('p','msg',T('nothing')));put($('list'),o);
  [].forEach.call($('flt').children,function(b){var f=b.getAttribute('data-f'),k=flt;press(b,f===k);flt=f;b.lastChild.textContent=' '+plots.filter(passes).length;flt=k})}
+function around(p){var n=0,t=0,lo=0,hi=0;projs.forEach(function(x){if(!num(x.price)||dist(p,x)>1000)return;n++;t+=x.price;lo=lo?Math.min(lo,x.price):x.price;hi=Math.max(hi,x.price)});return n?{n:n,avg:Math.round(t/n/10)*10,lo:lo,hi:hi}:null}
 function price(p){return p.priceText?p.priceText+' $':num(p.price)?nf(p.price)+' $':T('noprice')}
 function dm(d){return d?d.split('-').reverse().join('.'):''}
 function row(p,d){var b=btn(null,function(){pick('p:'+p.id,true)},'nb'+(d==null?' pad':''));b.appendChild(el('b','',tx(p,'name')));b.appendChild(el('span','',price(p)));b.appendChild(el('small','',join([d!=null?nf(d)+' '+T('m'):'',tx(p,'address'),p.k2?'K2 '+ks(p.k2):'',floors(p),pst(p.status)])));return b}
@@ -256,7 +258,7 @@ function detail(){var p=find(),pr=sel.indexOf('p:')===0,o;if(!p)return pick(null
  if(safe(p.listing))o.push(link(T('listing'),p.listing,'lk'));o.push(gm);
  if(p.codes.length)o.push(el('h3','',T('code')),el('p','codes',p.codes.join(', ')));
  var n=projs.map(function(x){return[x,dist(p,x)]}).filter(function(x){return x[1]<=1000}).sort(function(a,b){return a[1]-b[1]});
- o.push(el('h3','',T('p1')));if(n.length)n.forEach(function(x){o.push(row(x[0],x[1]))});else o.push(el('p','mut',T('nop')));
+ var r=around(p);o.push(el('h3','',T('p1')));if(r)o.push(el('div','avb',null,el('b','',nf(r.avg)+' $ / '+T('m2')),el('span','',T('avgc')),el('small','',(r.n>1?nf(r.lo)+' - '+nf(r.hi)+' $, ':'')+r.n+' '+T(r.n>1?'prs':'pr1'))));if(n.length)n.forEach(function(x){o.push(row(x[0],x[1]))});else o.push(el('p','mut',T('nop')));
  if(pf.length){o.push(el('h3','',T('pfiles')));pf.forEach(function(x){o.push(pdfRow(x,T('pfile')))})}
  put($('det'),o)}
 
