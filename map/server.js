@@ -64,7 +64,7 @@ async function filePut(pw,b){
 function raw(q,max){return new Promise((ok,no)=>{const a=[];let n=0;q.on('data',c=>{n+=c.length;if(n>max){no({code:413});q.destroy()}else a.push(c)});q.on('end',()=>ok(Buffer.concat(a)));q.on('error',no)})}
 
 /* ---- guests: no asking price, profit or loss, terms, flat price, notes, listing link or study of a plot. Only the fields listed here leave the server. ---- */
-const OPEN=['id','name','district','codes','area','k2','withp','cond','geo','lng','lat','approx','status','updated','t','hidden','added','photos','cover'],SHUT=['ask','askx','terms','profit','note','risk','contacts'];
+const OPEN=['id','name','district','codes','area','k2','withp','cond','geo','lng','lat','approx','status','updated','t','hidden','added','photos','cover'],SHUT=['ask','askx','terms','profit','note','risk','contacts','isnew','seen'];
 const MONEY=/[$₾€]|\d{4,}|\d[\d .,]*\s*(ათას|მილიონ|მლნ|ლარ|დოლ|k\b|m\b|mln|million|thousand|usd|gel)|ფას|მოგებ|ზარალ|price|profit|loss/i;
 function openPlot(p){
   const o={};for(const k of OPEN)if(k in p)o[k]=p[k];
@@ -124,7 +124,7 @@ let queue=Promise.resolve();
 function save(pw,id,patch){
   const run=async()=>{
     for(let i=0;;i++){
-      const f=await load(i>0),pub=await edits(f,pw),all=await people(f,pw),e=Object.assign({},pub[id],patch,{t:new Date().toISOString()});
+      const f=await load(i>0),pub=await edits(f,pw),all=await people(f,pw),e=Object.assign({},pub[id],patch,Object.keys(patch).join()==='seen'?{}:{t:new Date().toISOString()});
       if('contacts' in patch){if(patch.contacts)all[id]=patch.contacts;else delete all[id]}
       delete e.contacts;Object.keys(e).forEach(k=>{if(e[k]===null)delete e[k]});pub[id]=e;
       const salt=x=>x?x.salt:C.randomBytes(16).toString('base64');
@@ -181,6 +181,7 @@ function clean(b,proj){
   for(const k of ['area','ask','price','profit'])if(k in b){if(b[k]!==null&&b[k]!==''&&!(typeof b[k]==='number'&&isFinite(b[k])&&Math.abs(b[k])<1e11))throw{code:400};o[k]=b[k]}
   if('hidden' in b)o.hidden=b.hidden===true?true:null;
   if('added' in b)o.added=true;
+  if('seen' in b)o.seen=true;
   if(!Object.keys(o).length)throw{code:400};
   return o;
 }
