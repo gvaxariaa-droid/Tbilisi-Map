@@ -126,4 +126,4 @@ http.createServer((q,r)=>{
   if(!t){r.writeHead(404);return r.end()}
   fs.readFile(path.join(root,name),(e,b)=>{if(e){r.writeHead(404);return r.end()}
     r.writeHead(200,{'content-type':t,'cache-control':'no-cache','x-content-type-options':'nosniff','x-frame-options':'DENY'});r.end(b)});
-}).listen(process.env.PORT||8080,'0.0.0.0');
+}).listen(process.env.PORT||8080,'0.0.0.0',()=>{if(PW)login(PW).then(()=>load()).then(f=>edits(f,PW)).catch(()=>{})}); // prepares the keys, so the first visit is fast

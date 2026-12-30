@@ -47,7 +47,7 @@ function pst(s){if(!en||!s)return s||'';
 
 /* ---------- მდგომარეობა ---------- */
 var COL={int:'#11734a',mid:'#a36100',low:'#6d4c41',bad:'#c4211a',sold:'#565d66',off:'#565d66',none:'#0b5d63'},ST=['int','mid','low','bad','sold','off'];
-var base,plots=[],projs=[],pub={},contacts={},drafts={},pw=null,edit=false,saving=true,sel=null,flt='',msg='',G=null,map,shapes,dots,ed,lay={},pins={};
+var base,plots=[],projs=[],pub={},contacts={},drafts={},pend=[],pw=null,edit=false,saving=true,sel=null,flt='',msg='',G=null,map,shapes,dots,ed,lay={},pins={};
 try{drafts=JSON.parse(store('map-drafts')||'{}')}catch(e){}
 function cls(p){return COL[p.status]?p.status:'none'}
 function money(v){return v>=1e6?(v/1e6).toFixed(v%1e5?2:1).replace('.',en?'.':',')+T('mln'):nf(v/1e3)+T('k')}
@@ -56,7 +56,7 @@ function pv(p){return num(p.profit)?p.profit:-1e12}
 function build(){var by={},ids=[];base.plots.forEach(function(p){by[p.id]=p;ids.push(p.id)});
  function layer(L){Object.keys(L).forEach(function(i){if(!by[i]){if(!L[i].added)return;by[i]={id:i,name:'',codes:[]};ids.push(i)}
   var p=by[i],o={},k;for(k in p)o[k]=p[k];o.en={};for(k in p.en||{})o.en[k]=p.en[k];for(k in L[i])if(k!=='contacts'&&L[i][k]!==null){o[k]=L[i][k];delete o.en[k]}if(L[i].geo)o.approx=false;by[i]=o})}
- layer(pub);if(pw)layer(drafts);
+ layer(pub);if(pw)layer(drafts);pend.forEach(function(x){var o={};o[x.id]=x.p;layer(o)});
  plots=ids.map(function(i){var p=by[i],o={},k;for(k in p)o[k]=p[k];p=o;try{p.rings=typeof p.geo==='string'?JSON.parse(p.geo):p.geo||[]}catch(e){p.rings=[]}
   if(p.rings.length){var X=[],Y=[];p.rings.forEach(function(r){r.forEach(function(c){X.push(c[0]);Y.push(c[1])})});
    p.box=[[Math.min.apply(0,Y),Math.min.apply(0,X)],[Math.max.apply(0,Y),Math.max.apply(0,X)]];p.lat=(p.box[0][0]+p.box[1][0])/2;p.lng=(p.box[0][1]+p.box[1][1])/2}
@@ -69,9 +69,13 @@ function take(j){base=j.data;pub=j.edits;projs=base.projects.filter(function(p){
 function login(p){return api('login',{password:p}).then(function(j){pw=p;take(j);contacts=j.contacts;saving=j.saving;return flush()})}
 /* რაც სერვერამდე ვერ მივიდა, ამ კომპიუტერზე ინახება და შემდეგ შესვლაზე თავიდან იგზავნება */
 function flush(){var ids=saving?Object.keys(drafts):[];return ids.reduce(function(q,i){return q.then(function(){return api('edit',{password:pw,id:i,patch:drafts[i]}).then(function(j){pub=j.edits;contacts=j.contacts;delete drafts[i];store('map-drafts',JSON.stringify(drafts))})})},Promise.resolve()).catch(function(){})}
-function save(id,patch){msg=T('saving');say();
- return api('edit',{password:pw,id:id,patch:patch}).then(function(j){pub=j.edits;contacts=j.contacts;msg=T('saved')},function(c){
-  if(c!==503){msg=T('fail');say();throw c}
+/* სერვერს შეიძლება ერთი წუთი დასჭირდეს გასაღვიძებლად: კავშირის შეცდომაზე თავიდან ვცდით */
+function send(o,n){return api('edit',o).catch(function(c){if(typeof c==='number'&&c!==502||n<=0)throw c;return new Promise(function(ok){setTimeout(ok,4000)}).then(function(){return send(o,n-1)})})}
+function save(id,patch){msg=T('saving');say();var w={id:id,p:patch};
+ function done(){pend=pend.filter(function(x){return x!==w})}
+ if('status' in patch){pend.push(w);build();refresh()}
+ return send({password:pw,id:id,patch:patch},6).then(function(j){done();pub=j.edits;contacts=j.contacts;msg=T(pend.length?'saving':'saved')},function(c){done();
+  if(c!==503){msg=T('fail');build();refresh();throw c}
   var d=drafts[id]||{},k;for(k in patch)d[k]=patch[k];drafts[id]=d;store('map-drafts',JSON.stringify(drafts));msg=T('local')
  }).then(function(){build();refresh()})}
 function say(){var m=$('msg');if(m)m.textContent=msg}
@@ -229,6 +233,8 @@ $('q').oninput=function(){if(G)return;if(sel)pick(null);list();draw()};$('srt').
 $('flt').onclick=function(e){var b=e.target;while(b&&b!==this&&b.tagName!=='BUTTON')b=b.parentNode;if(!b||b===this||G)return;flt=b.getAttribute('data-f');if(sel)pick(null);list();draw()};
 $('cities').onclick=function(e){var c=e.target.getAttribute('data-c');if(c&&map){c=c.split(',').map(Number);map.setView([c[0],c[1]],c[2])}};
 
+/* სანამ გვერდი გახსნილია, სერვერი არ იძინებს */
+setInterval(function(){if(!document.hidden)fetch('/api/health').catch(function(){})},300000);
 words();
 (function(){var s=store('map-pw'),g=store('map-guest')==='1';
  if(s)login(s).then(enter).catch(function(c){if(c===401)store('map-pw',null);gate(true);$('err').textContent=T(c===401?'badpw':'net')});
