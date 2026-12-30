@@ -7,7 +7,7 @@
 const http=require('http'),https=require('https'),fs=require('fs'),path=require('path'),C=require('crypto');
 const root=path.join(__dirname,'web'),TOKEN=(process.env.GITHUB_TOKEN||'').trim(),PW=(process.env.MAP_PASSWORD||'').trim(),SECRET=(process.env.JWT_SECRET||'').trim(),REPO=process.env.EDITS_REPO||'gvaxariaa-droid/Tbilisi-Map',BRANCH='map-data';
 const API=process.env.GITHUB_API||'https://api.github.com'; // overridden only in local tests
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.txt':'text/plain; charset=utf-8','.xml':'application/xml'};
 const STATUS=['int','mid','low','bad','sold','off'];
 
 /* ---- password and encryption ---- */
