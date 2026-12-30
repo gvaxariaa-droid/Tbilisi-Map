@@ -11,3 +11,5 @@ services:
         sync: false
       - key: MAP_PASSWORD   # the map password. Lets guests view without it
         sync: false
+      - key: JWT_SECRET     # part of the key that protects contacts. Never delete or change it
+        sync: false

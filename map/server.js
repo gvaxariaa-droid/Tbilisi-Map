@@ -1,9 +1,10 @@
 // Plot map server: static files plus an API that serves the plots and keeps the owner's edits. No dependencies.
 // The repo is public, so it only holds encrypted files: data.enc.json (plots) here, edits.json on the "map-data" branch.
 // Settings in Render: MAP_PASSWORD opens the data for guests (contacts are never sent to them),
+// JWT_SECRET (random, kept from the old site) is mixed into the key of the contacts, so the short password alone cannot open them,
 // GITHUB_TOKEN (contents: write on this repo) lets edits be saved. Without them only password viewing works.
 const http=require('http'),https=require('https'),fs=require('fs'),path=require('path'),C=require('crypto');
-const root=path.join(__dirname,'web'),TOKEN=(process.env.GITHUB_TOKEN||'').trim(),PW=(process.env.MAP_PASSWORD||'').trim(),REPO=process.env.EDITS_REPO||'gvaxariaa-droid/Tbilisi-Map',BRANCH='map-data';
+const root=path.join(__dirname,'web'),TOKEN=(process.env.GITHUB_TOKEN||'').trim(),PW=(process.env.MAP_PASSWORD||'').trim(),SECRET=(process.env.JWT_SECRET||'').trim(),REPO=process.env.EDITS_REPO||'gvaxariaa-droid/Tbilisi-Map',BRANCH='map-data';
 const API=process.env.GITHUB_API||'https://api.github.com'; // overridden only in local tests
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json'};
 const STATUS=['int','mid','low','bad','sold','off'];
@@ -38,7 +39,7 @@ async function login(pw){
   catch(e){fails.push(Date.now());throw{code:401}}
 }
 
-/* ---- edits.json on GitHub: {enc: encrypted {pub: {plotId: {status, geo, name, ...}}, contacts: {plotId: [...]}}} ---- */
+/* ---- edits.json on GitHub: {enc: encrypted {plotId: {status, geo, name, ...}}, priv: encrypted {plotId: contacts}} ---- */
 function gh(method,url,body,anon){
   return new Promise((ok,no)=>{
     const u=new URL(API+url),q=(u.protocol==='http:'?http:https).request(u,{method,timeout:15000,headers:Object.assign({'user-agent':'plot-map','accept':'application/vnd.github+json'},TOKEN&&!anon?{authorization:'Bearer '+TOKEN}:{})},r=>{
@@ -54,19 +55,21 @@ async function load(force){
   if(r.code===404)return file={sha:undefined,enc:null};
   if(r.code!==200)throw{code:r.code===401?503:502};
   const j=JSON.parse(Buffer.from(r.j.content,'base64').toString());
-  return file={sha:r.j.sha,enc:j.enc||null};
+  return file={sha:r.j.sha,enc:j.enc||null,priv:j.priv||null};
 }
-const edits=async(f,pw)=>f.enc?decrypt(f.enc,pw).catch(()=>{throw{code:409}}):{pub:{},contacts:{}};
+const edits=async(f,pw)=>f.enc?decrypt(f.enc,pw).catch(()=>{throw{code:409}}):{};
+const people=async(f,pw)=>f.priv?decrypt(f.priv,pw+'|'+SECRET).catch(()=>{throw{code:409}}):{};
 let queue=Promise.resolve();
 function save(pw,id,patch){
   const run=async()=>{
     for(let i=0;;i++){
-      const f=await load(i>0),{pub,contacts:all}=await edits(f,pw),e=Object.assign({},pub[id],patch,{t:new Date().toISOString()});
+      const f=await load(i>0),pub=await edits(f,pw),all=await people(f,pw),e=Object.assign({},pub[id],patch,{t:new Date().toISOString()});
       if('contacts' in patch){if(patch.contacts)all[id]=patch.contacts;else delete all[id]}
       delete e.contacts;Object.keys(e).forEach(k=>{if(e[k]===null)delete e[k]});pub[id]=e;
-      const enc=await encrypt({pub,contacts:all},pw,f.enc?f.enc.salt:C.randomBytes(16).toString('base64'),600000);
-      const r=await gh('PUT','/repos/'+REPO+'/contents/edits.json',{message:'Update map edits',branch:BRANCH,sha:f.sha,content:Buffer.from(JSON.stringify({enc})).toString('base64')});
-      if(r.code===200||r.code===201){file={sha:r.j.content.sha,enc};return{edits:pub,contacts:all}}
+      const salt=x=>x?x.salt:C.randomBytes(16).toString('base64');
+      const enc=await encrypt(pub,pw,salt(f.enc),600000),priv='contacts' in patch?await encrypt(all,pw+'|'+SECRET,salt(f.priv),600000):f.priv;
+      const r=await gh('PUT','/repos/'+REPO+'/contents/edits.json',{message:'Update map edits',branch:BRANCH,sha:f.sha,content:Buffer.from(JSON.stringify({enc,priv})).toString('base64')});
+      if(r.code===200||r.code===201){file={sha:r.j.content.sha,enc,priv};return{edits:pub,contacts:all}}
       if((r.code===409||r.code===422)&&i<3)continue;
       file=null;throw{code:r.code===401||r.code===403||r.code===404?503:502};
     }
@@ -85,6 +88,7 @@ function clean(b){
     o.geo=b.geo;
   }
   if('contacts' in b){
+    if(!SECRET)throw{code:502};
     if(!Array.isArray(b.contacts)||b.contacts.length>20)throw{code:400};
     o.contacts=b.contacts.map(c=>({name:str(c.name,120),phone:str(c.phone,40),role:c.role==='agent'?'agent':'owner'})).filter(c=>c.name||c.phone);
     if(!o.contacts.length)o.contacts=null;
@@ -105,11 +109,11 @@ async function api(u,q,r){
     if(u==='/api/health')return json(r,200,{ok:true,saving:!!TOKEN,guests:!!PW});
     if(u==='/api/data'&&q.method==='GET'){
       if(!PW)throw{code:503};
-      return json(r,200,{data:await plots(PW),edits:(await edits(await load(),PW)).pub});
+      return json(r,200,{data:await plots(PW),edits:await edits(await load(),PW)});
     }
     if(q.method!=='POST'||(u!=='/api/login'&&u!=='/api/edit'))return json(r,404,{});
     const b=await body(q),pw=str(b.password,200),data=await login(pw);
-    if(u==='/api/login'){const e=await edits(await load(true),pw);return json(r,200,{saving:!!TOKEN,data,edits:e.pub,contacts:e.contacts})}
+    if(u==='/api/login'){const f=await load(true);return json(r,200,{saving:!!TOKEN,data,edits:await edits(f,pw),contacts:await people(f,pw)})}
     if(!TOKEN)throw{code:503};
     if(!/^[a-z0-9_-]{1,40}$/.test(b.id||'')||b.id==='__proto__')throw{code:400};
     return json(r,200,await save(pw,b.id,clean(b.patch||{})));
