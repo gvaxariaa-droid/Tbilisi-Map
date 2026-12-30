@@ -326,7 +326,8 @@ function addPlot(){var n=field(T('name'),''),m=el('p','say','');
   $('gc').onclick=function(){geoStop();geoBar();list()}},'go'),btn(T('cancel'),list,'lk'),m)]);n.i.focus()}
 
 function refresh(){list();if(sel)detail();draw()}
-function pick(id,fly){if(G||place)return;if(id!==sel)msg='';if(id)panel('full');closeCard();sel=id;$('list').hidden=!!id;$('det').hidden=!id;$('flt').hidden=$('srt').hidden=!!id;if(id)detail();else list();
+function srch(v){if(window.innerWidth>760)v=false;var c=document.body.classList;if(v===c.contains('srch'))return;c[v?'add':'remove']('srch');[0,280].forEach(function(t){setTimeout(function(){if(map)map.invalidateSize({pan:false})},t)});if(v)window.scrollTo(0,$('rail').offsetHeight)}
+function pick(id,fly){if(G||place)return;srch(false);document.body.classList[id?'add':'remove']('op');if(id!==sel)msg='';if(id)panel('full');closeCard();sel=id;$('list').hidden=!!id;$('det').hidden=!id;$('flt').hidden=$('srt').hidden=!!id;if(id)detail();else list();
  $('body').scrollTop=0;if(window.innerWidth<=760)window.scrollTo(0,id?$('top').offsetHeight+$('rail').offsetHeight:0);
  try{history.replaceState(null,'',id&&id.indexOf('p:')?'#'+id:location.pathname)}catch(e){}
  draw();if(fly&&id&&map){var p=find();if(p&&p.box)map.fitBounds(p.box,{maxZoom:17,padding:[60,60]});else if(p)map.setView([p.lat,p.lng],17)}}
@@ -362,7 +363,7 @@ $('zi').onclick=function(){if(map)map.zoomIn()};$('zo').onclick=function(){if(ma
 $('gst').onclick=guest;
 $('gf').onsubmit=function(e){e.preventDefault();var v=$('pw').value.trim();if(!v)return;$('ent').disabled=true;$('err').textContent='';
  login(v).then(function(){store('map-pw',$('rem').checked?v:null);$('pw').value='';enter()}).catch(function(c){$('err').textContent=T(c===401?'badpw':c===429?'many':'net')}).then(function(){$('ent').disabled=false})};
-$('q').oninput=function(){if(G||place)return;if(sel)pick(null);list();draw()};$('srt').onchange=list;
+$('q').oninput=function(){if(G||place)return;if(this.value&&pan!=='full')panel('full');if(sel)pick(null);srch(!!this.value);list();draw()};$('srt').onchange=list;
 $('flt').onclick=function(e){var b=e.target;while(b&&b!==this&&b.tagName!=='BUTTON')b=b.parentNode;if(!b||b===this||G||place)return;flt=b.getAttribute('data-f');if(sel)pick(null);list();draw()};
 $('cities').onclick=function(e){var c=e.target.getAttribute('data-c');if(c&&map){c=c.split(',').map(Number);map.setView([c[0],c[1]],c[2])}};
 
