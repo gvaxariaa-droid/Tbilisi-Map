@@ -39,9 +39,9 @@ async function login(pw){
 }
 
 /* ---- edits.json on GitHub: {enc: encrypted {pub: {plotId: {status, geo, name, ...}}, contacts: {plotId: [...]}}} ---- */
-function gh(method,url,body){
+function gh(method,url,body,anon){
   return new Promise((ok,no)=>{
-    const u=new URL(API+url),q=(u.protocol==='http:'?http:https).request(u,{method,timeout:15000,headers:Object.assign({'user-agent':'plot-map','accept':'application/vnd.github+json'},TOKEN?{authorization:'Bearer '+TOKEN}:{})},r=>{
+    const u=new URL(API+url),q=(u.protocol==='http:'?http:https).request(u,{method,timeout:15000,headers:Object.assign({'user-agent':'plot-map','accept':'application/vnd.github+json'},TOKEN&&!anon?{authorization:'Bearer '+TOKEN}:{})},r=>{
       let s='';r.setEncoding('utf8');r.on('data',c=>s+=c);r.on('end',()=>{let j={};try{j=JSON.parse(s)}catch(e){}ok({code:r.statusCode,j})})});
     q.on('timeout',()=>q.destroy(new Error('timeout')));q.on('error',no);q.end(body&&JSON.stringify(body));
   });
@@ -49,7 +49,8 @@ function gh(method,url,body){
 let file=null; // {sha, enc, pub}
 async function load(force){
   if(file&&!force)return file;
-  const r=await gh('GET','/repos/'+REPO+'/contents/edits.json?ref='+BRANCH);
+  const u='/repos/'+REPO+'/contents/edits.json?ref='+BRANCH;let r=await gh('GET',u);
+  if(r.code===401)r=await gh('GET',u,null,true); // expired token: viewing must keep working
   if(r.code===404)return file={sha:undefined,enc:null};
   if(r.code!==200)throw{code:r.code===401?503:502};
   const j=JSON.parse(Buffer.from(r.j.content,'base64').toString());
