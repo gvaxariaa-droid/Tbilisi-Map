@@ -26,7 +26,7 @@ var W={
  code:['საკადასტრო კოდი','Cadastral code'],p1:['პროექტები 1 კმ-ში','Projects within 1 km'],nop:['1 კმ-ში პროექტი რუკაზე არ არის.','No projects on the map within 1 km.'],
  c_free:['თავისუფალია','Vacant'],c_house:['საცხოვრებელი სახლი','A house'],c_houses:['კერძო სახლები','Private houses'],c_project:['მზა პროექტი','Ready project'],c_slope:['უსწორმასწორო რელიეფი','Uneven ground'],c_block:['კორპუსი მაცხოვრებლებით','A block with residents'],c_empty:['ცარიელი შენობა','An empty building'],
  streets:['ქუჩები','Streets'],sat:['თანამგზავრი','Satellite'],zin:['მიახლოება','Zoom in'],zout:['დაშორება','Zoom out'],
- pw:['პაროლი','Password'],enter:['შესვლა','Sign in'],guest:['სტუმრად შესვლა','Continue as guest'],gtext:['პაროლით შესწორებაც შეგიძლიათ, სტუმრად მხოლოდ ნახვა, ნაკვეთების ფასებისა და მოგების გარეშე.','With the password you can edit. Guests can only view, without plot prices and profit.'],rem:['დაიმახსოვრე ამ კომპიუტერზე','Remember on this computer'],
+ pw:['პაროლი','Password'],enter:['შესვლა','Sign in'],guest:['სტუმრად შესვლა','Continue as guest'],gtext:['პაროლით შესწორებაც შეგიძლიათ, სტუმრად მხოლოდ ნახვა.','With the password you can edit. Guests can only view.'],rem:['დაიმახსოვრე ამ კომპიუტერზე','Remember on this computer'],
  badpw:['პაროლი არასწორია.','Wrong password.'],many:['ბევრი მცდელობა იყო. სცადეთ 10 წუთში.','Too many attempts. Try again in 10 minutes.'],net:['კავშირი ვერ დამყარდა. სცადეთ თავიდან.','No connection. Try again.'],noguest:['სტუმრად შესვლა ჯერ ჩართული არ არის.','Guest access is not switched on yet.'],isguest:['სტუმარი','Guest'],isadm:['რედაქტორი','Editor'],login:['პაროლით შესვლა','Sign in'],logout:['გასვლა','Sign out'],
  edit:['რედაქტირება','Edit'],editoff:['დასრულება','Done'],save:['შენახვა','Save'],saving:['ინახება…','Saving…'],saved:['შენახულია.','Saved.'],cancel:['გაუქმება','Cancel'],undo:['უკან','Undo'],
  contacts:['კონტაქტები','Contacts'],cpriv:['სტუმარი ამას ვერ ხედავს.','Guests cannot see this.'],owner:['მეპატრონე','Owner'],agent:['აგენტი','Agent'],name:['სახელი','Name'],phone:['ტელეფონი','Phone'],addc:['+ კონტაქტის დამატება','+ Add a contact'],del:['წაშლა','Remove'],noc:['კონტაქტი დამატებული არ არის.','No contact added.'],
@@ -102,7 +102,7 @@ function src(u){return /^https:/.test(u)?u:'/f/'+u}
 
 /* ---------- სერვერი ---------- */
 function api(u,o){return fetch('/api/'+u,o?{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}:undefined).then(function(r){return r.json().then(function(j){if(!r.ok)throw r.status;return j})})}
-function take(j){base=j.data;pub=j.edits}
+var full=false;function take(j){base=j.data;pub=j.edits;full=!!j.full}
 function login(p){return api('login',{password:p}).then(function(j){pw=p;fk=j.fk||'';take(j);contacts=j.contacts;saving=j.saving;return flush()})}
 /* რაც სერვერამდე ვერ მივიდა, ამ კომპიუტერზე ინახება და შემდეგ შესვლაზე თავიდან იგზავნება */
 function flush(){var ids=saving?Object.keys(drafts):[];return ids.reduce(function(q,i){return q.then(function(){return api('edit',{password:pw,id:i,patch:drafts[i]}).then(function(j){pub=j.edits;contacts=j.contacts;delete drafts[i];store('map-drafts',JSON.stringify(drafts))})})},Promise.resolve()).catch(function(){})}
@@ -262,7 +262,7 @@ function detail(){var p=find(),pr=sel.indexOf('p:')===0,o;if(!p)return pick(null
  o.push(m);
  if(edit){form(p,o);return put($('det'),o)}
  if(num(p.ask))o.push(el('div','big',nf(p.ask)+' $',perm(p)?el('small','',perm(p)):null),tx(p,'askx')?el('div','pl2 sm2',tx(p,'askx')):null,el('div','mut',T('ask')));
- if(num(p.profit))o.push(el('div','pl2 '+(p.profit<0?'neg':'pos'),T(p.profit<0?'loss':'profit')+(p.est?' ≈ ':' ')+nf(Math.abs(p.profit))+' $'),el('div','mut',(p.est?T('prelim'):'')+T('terms')+(tx(p,'terms')||T('unk'))));else if(pw&&tx(p,'miss'))o.push(el('div','mut',T('nocalc')+'. '+T('miss')+tx(p,'miss')));
+ if(num(p.profit))o.push(el('div','pl2 '+(p.profit<0?'neg':'pos'),T(p.profit<0?'loss':'profit')+(p.est?' ≈ ':' ')+nf(Math.abs(p.profit))+' $'),el('div','mut',(p.est?T('prelim'):'')+T('terms')+(tx(p,'terms')||T('unk'))));else if(tx(p,'miss'))o.push(el('div','mut',T('nocalc')+'. '+T('miss')+tx(p,'miss')));
  if(p.risk)o.push(el('p','warn',T(p.blocked?'block':'warn')+dot(tx(p,'risk'))));
  var k=el('span','',ks(p.k2)||T('unk'));if(p.withp)k.appendChild(el('i','wp',T('withp')));
  o.push(dl([[T('plot'),p.area?nf(p.area)+' '+T('m2'):''],['K2',p.k2||p.withp?k:''],[T('flatp'),num(p.price)?nf(p.price)+' $ / '+T('m2'):''],[T('cond'),p.cond?T('c_'+p.cond):''],[T('upd'),dm(p.t?p.t.slice(0,10):p.updated)]]));
@@ -362,9 +362,9 @@ function toggles(){[['r_gain','gain','chart'],['r_pj','pj','build'],['r_pl','pl'
 function words(){document.documentElement.lang=en?'en':'ka';document.title='Tbilisi Property Map · TPM';[].forEach.call(document.querySelectorAll('[data-t]'),function(e){e.textContent=T(e.getAttribute('data-t'))});
  $('q').placeholder=T('q');$('q').setAttribute('aria-label',T('q'));$('srt').setAttribute('aria-label',T('sort'));$('pw').setAttribute('aria-label',T('pw'));$('pw').placeholder=T('pw');
  put($('lang'),[icon('globe',22)]);tip($('lang'),T('lang'));$('glang').textContent=T('lang');put($('zo'),[icon('minus')]);put($('zi'),[icon('plus')]);tip($('zo'),T('zout'));tip($('zi'),T('zin'));toggles();theme();who();geoBar();$('geo').hidden=!G}
-/* სტუმარი ნაკვეთის ფასს და მოგება-ზარალს ვერ ხედავს: სერვერი არ უგზავნის, ღილაკებიც იმალება */
+/* full: სერვერი სტუმარს ფასს და მოგება-ზარალსაც უგზავნის; თუ არა, ღილაკები იმალება */
 var order='p';
-function rights(){var s=$('srt'),v=order,g=!pw;on.gain=!g&&store('map-gain')==='1';$('r_gain').style.display=g?'none':'';press($('r_gain'),on.gain);
+function rights(){var s=$('srt'),v=order,g=!pw&&!full;on.gain=!g&&store('map-gain')==='1';$('r_gain').style.display=g?'none':'';press($('r_gain'),on.gain);
  ['gain','loss'].forEach(function(f){document.querySelector('[data-f='+f+']').style.display=g?'none':'';if(g&&flt===f)flt=''});
  put(s,(g?['a','n']:['p','c','a','n']).map(function(k){var o=el('option','',T('sort'+k.toUpperCase()));o.value=k;return o}));s.value=g&&v!=='n'?'a':v;if(s.selectedIndex<0)s.selectedIndex=0}
 function who(){rights();$('who').textContent=T(pw?'isadm':'isguest');put($('io'),[icon(pw?'out':'user',22)]);tip($('io'),T(pw?'logout':'login'));$('ed').hidden=$('ed').parentNode.hidden=!pw;put($('ed'),[icon(edit?'ok':'pen',18),el('span','',T(edit?'editoff':'edit'))]);press($('ed'),edit)}

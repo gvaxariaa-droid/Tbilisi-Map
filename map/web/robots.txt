@@ -1,5 +1,3 @@
+# The pages carry noindex. Crawling stays allowed, otherwise Google cannot see that.
 User-agent: *
 Allow: /
-Disallow: /api/
-
-Sitemap: https://tbilisi-property-map.onrender.com/sitemap.xml

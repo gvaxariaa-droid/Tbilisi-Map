@@ -63,10 +63,13 @@ async function filePut(pw,b){
 }
 function raw(q,max){return new Promise((ok,no)=>{const a=[];let n=0;q.on('data',c=>{n+=c.length;if(n>max){no({code:413});q.destroy()}else a.push(c)});q.on('end',()=>ok(Buffer.concat(a)));q.on('error',no)})}
 
-/* ---- guests: no asking price, profit or loss, terms, flat price, notes, listing link or study of a plot. Only the fields listed here leave the server. ---- */
+/* ---- guests. The person decided on 2026-12-30 (14:53) that guests see everything except the contacts. GUEST_LIMITED=1 switches the closed mode on again:
+   no asking price, profit or loss, terms, flat price, notes, listing link or study of a plot. Only the fields listed here leave the server. ---- */
 const OPEN=['id','name','district','codes','area','k2','withp','cond','geo','lng','lat','approx','status','updated','t','hidden','added','photos','cover'],SHUT=['ask','askx','terms','profit','note','risk','contacts','isnew','seen'];
 const MONEY=/[$₾€]|\d{4,}|\d[\d .,]*\s*(ათას|მილიონ|მლნ|ლარ|დოლ|k\b|m\b|mln|million|thousand|usd|gel)|ფას|მოგებ|ზარალ|price|profit|loss/i;
+const FULL=process.env.GUEST_LIMITED!=='1',HIDE=['contacts','isnew','seen'],all=p=>{const o=Object.assign({},p);for(const k of HIDE)delete o[k];return o};
 function openPlot(p){
+  if(FULL)return all(p);
   const o={};for(const k of OPEN)if(k in p)o[k]=p[k];
   if('risk' in p){o.risk=p.risk&&MONEY.test(p.risk+' '+(p.en&&p.en.risk||''))?'':p.risk;if('blocked' in p)o.blocked=p.blocked}
   if(p.en){o.en={};for(const k of ['name','district'])if(p.en[k])o.en[k]=p.en[k];if(o.risk&&p.en.risk)o.en.risk=p.en.risk}
@@ -74,14 +77,14 @@ function openPlot(p){
   if(p.gone)o.gone=p.gone.filter(x=>/^[fi]:/.test(x));
   return o;
 }
-function openProj(p){const o=Object.assign({},p);for(const k of SHUT)delete o[k];if(p.en){o.en=Object.assign({},p.en);for(const k of SHUT)delete o.en[k]}return o}
+function openProj(p){if(FULL)return all(p);const o=Object.assign({},p);for(const k of SHUT)delete o[k];if(p.en){o.en=Object.assign({},p.en);for(const k of SHUT)delete o.en[k]}return o}
 function forGuest(d,e){
   const x={};for(const id in e)x[id]=id.startsWith('proj_')?openProj(e[id]):openPlot(e[id]);
-  return{data:{plots:d.plots.map(openPlot),projects:d.projects.map(openProj)},edits:x};
+  return{full:FULL,data:{plots:d.plots.map(openPlot),projects:d.projects.map(openProj)},edits:x};
 }
 /* a guest opens only the PDFs that a guest sees; a signed-in browser carries a signed cookie */
 async function pdfOpen(id){
-  const g=forGuest(await plots(PW),await edits(await load(),PW)),has=p=>(p.pdfs||[]).some(x=>x.id===id&&x.g!=='study')&&!(p.gone||[]).includes('f:'+id);
+  const g=forGuest(await plots(PW),await edits(await load(),PW)),has=p=>(p.pdfs||[]).some(x=>x.id===id&&(FULL||x.g!=='study'))&&!(p.gone||[]).includes('f:'+id);
   return g.data.plots.concat(g.data.projects,Object.values(g.edits)).some(has);
 }
 const sign=t=>C.createHmac('sha256','files|'+SECRET+'|'+PW).update(String(t)).digest('hex'),DAYS=30;
@@ -229,5 +232,5 @@ http.createServer((q,r)=>{
   const name=u==='/'?'index.html':path.basename(u),t=types[path.extname(name)];
   if(!t){r.writeHead(404);return r.end()}
   fs.readFile(path.join(root,name),(e,b)=>{if(e){r.writeHead(404);return r.end()}
-    r.writeHead(200,{'content-type':t,'cache-control':'no-cache','x-content-type-options':'nosniff','x-frame-options':'DENY'});r.end(b)});
+    r.writeHead(200,{'content-type':t,'cache-control':'no-cache','x-content-type-options':'nosniff','x-frame-options':'DENY','x-robots-tag':'noindex, nofollow'});r.end(b)});
 }).listen(process.env.PORT||8080,'0.0.0.0',()=>{if(PW)login(PW).then(()=>load()).then(f=>edits(f,PW)).catch(()=>{})}); // prepares the keys, so the first visit is fast
